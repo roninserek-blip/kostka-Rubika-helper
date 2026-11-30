@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Ruch po Ruchu (Poprawione Osie)</title>
+    <title>Kostka Rubika - Ruch po Ruchu (Idealna Zgodność)</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -21,7 +21,7 @@
         .scene {
             width: 240px;
             height: 240px;
-            margin: 100px 0; 
+            margin: 60px 0; 
             perspective: 1200px;
             position: relative;
         }
@@ -80,10 +80,20 @@
             box-sizing: border-box;
         }
 
+        .move-indicator {
+            text-align: center;
+            font-size: 20px;
+            color: #00ffcc;
+            font-weight: bold;
+            height: 30px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
         .step-info {
             text-align: left;
             font-size: 16px;
-            min-height: 100px;
+            min-height: 80px;
             margin-bottom: 20px;
             line-height: 1.6;
             background: #2a2a35;
@@ -138,8 +148,9 @@
     </div>
 
     <div class="container">
+        <div class="move-indicator" id="move-indicator"></div>
         <div class="step-info" id="step-description">
-            Kliknij "Rozpocznij", aby zacząć układanie.
+            Kliknij "Rozpocznij", aby zacząć.
         </div>
 
         <div class="controls">
@@ -153,14 +164,14 @@
     </div>
 
     <script>
-        // TWOJE KOLORY ZE WSZYSTKICH ZDJĘĆ
+        // STAN POCZĄTKOWY: Kostka gotowa do rozwiązania (Biała na dole, Pomarańczowa z przodu)
         const facesData = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'],
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'],
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'],
-            back:   ['r','r','r', 'y','r','o', 'y','y','r'],
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'],
-            bottom: ['y','b','y', 'y','y','o', 'y','r','g']
+            top:    ['y','b','y', 'y','y','o', 'y','r','g'], // Żółta góra
+            bottom: ['w','w','w', 'w','w','w', 'w','w','w'], // Biały dół
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Pomarańczowy przód
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Zielona prawa
+            back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Czerwony tył
+            left:   ['b','b','b', 'y','b','r', 'b','b','o']  // Niebieska lewa
         };
 
         const cubeContainer = document.getElementById('cube-container');
@@ -204,7 +215,7 @@
             }
         }
 
-        // --- POPRAWIONY SILNIK OBROTU WARSTW 3D ---
+        // --- POPRAWIONY SILNIK OBROTU ---
         function animateLayer(filterFunc, axis, angle, callback) {
             if (isAnimating) return;
             isAnimating = true;
@@ -212,25 +223,25 @@
             const layerCubies = cubies.filter(filterFunc);
             const rot = `rotate${axis.toUpperCase()}(${angle}deg)`;
 
-            // 1. Animacja wizualna (CSS)
+            // 1. Animacja wizualna
             layerCubies.forEach(c => {
                 c.element.style.transform = `${rot} translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
             });
 
-            // 2. Matematyka obrotu i aktualizacja danych
+            // 2. Matematyka obrotu (zaktualizowana i sprawdzona)
             setTimeout(() => {
                 layerCubies.forEach(c => {
                     let newX = c.x, newY = c.y, newZ = c.z;
                     
-                    if (axis === 'y') { // Obroty wokół osi pionowej (Góra/Dół)
-                        if (angle === 90) { newX = c.z; newZ = -c.x; } // W prawo
-                        else if (angle === -90) { newX = -c.z; newZ = c.x; } // W lewo
-                    } else if (axis === 'x') { // Obroty wokół osi poziomej (Prawa/Lewa)
+                    if (axis === 'y') { // Oś pionowa
+                        if (angle === -90) { newX = c.z; newZ = -c.x; } // Zgodnie z zegarem (w prawo)
+                        else if (angle === 90) { newX = -c.z; newZ = c.x; } // Przeciwnie (w lewo)
+                    } else if (axis === 'x') { // Oś pozioma (Prawa ściana)
                         if (angle === -90) { newY = -c.z; newZ = c.y; } // Do góry
                         else if (angle === 90) { newY = c.z; newZ = -c.y; } // W dół
-                    } else if (axis === 'z') { // Obroty wokół osi głębokości (Przód/Tył)
-                        if (angle === -90) { newX = -c.y; newY = c.x; } // W prawo
-                        else if (angle === 90) { newX = c.y; newY = -c.x; } // W lewo
+                    } else if (axis === 'z') { // Oś głębokości (Przednia ściana)
+                        if (angle === 90) { newX = -c.y; newY = c.x; } // W prawo (zgodnie z zegarem)
+                        else if (angle === -90) { newX = c.y; newY = -c.x; } // W lewo
                     }
 
                     c.x = newX; c.y = newY; c.z = newZ;
@@ -247,32 +258,31 @@
             }, 300);
         }
 
-        // Definicje ruchów (Zabezpieczone, by kierunki zgadzały się co do joty z tekstem)
+        // Definicje ruchów (z precyzyjnym określeniem kierunku wizualnego)
         const moves = {
-            // GÓRA: y=-1. 90 = prawo, -90 = lewo
-            'Góra w prawo': (cb) => animateLayer(c => c.y === -1, 'y', 90, cb),
-            'Góra w lewo':  (cb) => animateLayer(c => c.y === -1, 'y', -90, cb),
+            // GÓRA (y=-1)
+            'Góra w prawo': (cb) => animateLayer(c => c.y === -1, 'y', -90, cb),
+            'Góra w lewo':  (cb) => animateLayer(c => c.y === -1, 'y', 90, cb),
             
-            // PRAWA: x=1. -90 = do góry, 90 = w dół
+            // PRAWA (x=1)
             'Prawa do góry': (cb) => animateLayer(c => c.x === 1, 'x', -90, cb),
             'Prawa w dół':   (cb) => animateLayer(c => c.x === 1, 'x', 90, cb),
             
-            // PRZÓD: z=1. -90 = w prawo, 90 = w lewo
-            'Przód w prawo': (cb) => animateLayer(c => c.z === 1, 'z', -90, cb),
-            'Przód w lewo':  (cb) => animateLayer(c => c.z === 1, 'z', 90, cb)
+            // PRZÓD (z=1)
+            'Przód w prawo': (cb) => animateLayer(c => c.z === 1, 'z', 90, cb),
+            'Przód w lewo':  (cb) => animateLayer(c => c.z === 1, 'z', -90, cb)
         };
 
-        // --- DEFINICJA ALGORYTMU ---
-        // Przykład: Wkładanie klocka do 2. warstwy w prawo (U R U' R' U' F' U F)
+        // --- ALGORYTM (Wkładanie klocka do 2. warstwy w prawo) ---
         const algorithmSteps = [
-            { code: 'Góra w prawo', desc: "Obróć GÓRNĄ ścianę w PRAWO (zgodnie z ruchem wskazówek zegara)." },
-            { code: 'Prawa do góry', desc: "Obróć PRAWĄ ścianę do GÓRY (w stronę sufitu)." },
-            { code: 'Góra w lewo', desc: "Obróć GÓRNĄ ścianę w LEWO (przeciwnie do ruchu wskazówek zegara)." },
-            { code: 'Prawa w dół', desc: "Obróć PRAWĄ ścianę w DÓŁ." },
-            { code: 'Góra w lewo', desc: "Obróć GÓRNĄ ścianę w LEWO." },
-            { code: 'Przód w lewo', desc: "Obróć PRZEDNIĄ ścianę w LEWO." },
-            { code: 'Góra w prawo', desc: "Obróć GÓRNĄ ścianę w PRAWO." },
-            { code: 'Przód w prawo', desc: "Obróć PRZEDNIĄ ścianę w PRAWO." }
+            { code: 'Góra w prawo', desc: "Obróć GÓRNĄ ścianę w PRAWO (zgodnie z ruchem wskazówek zegara).", dir: "PRAWO ↻" },
+            { code: 'Prawa do góry', desc: "Obróć PRAWĄ ścianę do GÓRY (w stronę sufitu).", dir: "DO GÓRY ↥" },
+            { code: 'Góra w lewo', desc: "Obróć GÓRNĄ ścianę w LEWO (przeciwnie do ruchu wskazówek zegara).", dir: "LEWO ↺" },
+            { code: 'Prawa w dół', desc: "Obróć PRAWĄ ścianę w DÓŁ.", dir: "W DÓŁ ↧" },
+            { code: 'Góra w lewo', desc: "Obróć GÓRNĄ ścianę w LEWO.", dir: "LEWO ↺" },
+            { code: 'Przód w lewo', desc: "Obróć PRZEDNIĄ ścianę w LEWO.", dir: "LEWO ↺" },
+            { code: 'Góra w prawo', desc: "Obróć GÓRNĄ ścianę w PRAWO.", dir: "PRAWO ↻" },
+            { code: 'Przód w prawo', desc: "Obróć PRZEDNIĄ ścianę w PRAWO.", dir: "PRAWO ↻" }
         ];
 
         let currentMoveIndex = 0;
@@ -280,22 +290,26 @@
         // --- INTERFEJS ---
         function updateUI() {
             const infoBox = document.getElementById('step-description');
+            const moveInd = document.getElementById('move-indicator');
             const btnNext = document.getElementById('btn-next');
             const btnExecute = document.getElementById('btn-execute');
             const btnReset = document.getElementById('btn-reset');
 
             if (currentMoveIndex === 0 && !btnExecute.classList.contains('move-btn-active')) {
-                infoBox.innerHTML = "Witaj w trybie trenera! Komputer wykona ruchy za Ciebie.<br><br>Przygotuj fizyczną kostkę. Upewnij się, że trzymasz ją <b>Białą ścianą do dołu</b>.";
+                moveInd.innerHTML = "";
+                infoBox.innerHTML = "Przygotuj fizyczną kostkę. Ustaw ją tak, aby <b>Biała ściana była na dole</b>, a <b>Pomarańczowa z przodu</b> (tak jak w modelu 3D).";
                 btnNext.style.display = 'block';
                 btnExecute.style.display = 'none';
                 btnReset.style.display = 'none';
             } else if (currentMoveIndex < algorithmSteps.length) {
                 const step = algorithmSteps[currentMoveIndex];
+                moveInd.innerHTML = `➔ ${step.dir} ➔`;
                 infoBox.innerHTML = `<b>Ruch ${currentMoveIndex + 1} z ${algorithmSteps.length}:</b><br><br>${step.desc}`;
                 btnNext.style.display = 'none';
                 btnExecute.style.display = 'block';
                 btnReset.style.display = 'none';
             } else {
+                moveInd.innerHTML = "KONIEC!";
                 infoBox.innerHTML = "<b>Algorytm zakończony!</b><br><br>Klocek powinien być na swoim miejscu w środkowej warstwie. Możesz zacząć od nowa.";
                 btnExecute.style.display = 'none';
                 btnReset.style.display = 'block';
@@ -314,7 +328,6 @@
 
             const moveCommand = algorithmSteps[currentMoveIndex].code;
             
-            // Wywołanie konkretnego ruchu z obiektu moves
             moves[moveCommand](() => {
                 currentMoveIndex++;
                 updateUI();
