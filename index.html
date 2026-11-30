@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Mapa Twojej Kostki</title>
+    <title>Kostka Rubika - Aktualizacja Przedniej Ściany</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -81,10 +81,10 @@
 </head>
 <body>
 
-    <h1>Mapa Twojej Kostki (Rozłożona na płasko)</h1>
+    <h1>Mapa Twojej Kostki (Nowe Zdjęcie Przodu)</h1>
     
     <div class="info-box">
-        <p class="alert">⚠️ Uwaga: Twoja kostka ma DWA niebieskie środki (zdjęcie 5 i 6). To niestandaryzowana kostka. Poniższy obrazek dokładnie odzwierciedla Twój stan.</p>
+        <p class="alert">⚠️ Przypomnienie: Na zdjęciu dołu (6) i lewej (5) masz niebieskie środki.</p>
         <p id="step-description">Kliknij "Następny krok", aby zobaczyć instrukcję.</p>
     </div>
 
@@ -98,14 +98,14 @@
     </div>
 
     <script>
-        // Odwzorowanie 1:1 z Twoich 6 zdjęć!
+        // ODWZOROWANIE ZE ZDJĘĆ (Zaktualizowany Front!)
         const facesData = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Zdjęcie 1
-            front:  ['w','w','w', 'g','o','r', 'g','o','b'], // Zdjęcie 2 (Środek Pomarańczowy)
-            right:  ['w','w','w', 'b','g','g', 'o','g','r'], // Zdjęcie 3 (Środek Zielony)
-            back:   ['w','w','w', 'g','r','o', 'y','y','r'], // Zdjęcie 4 (Środek Czerwony)
-            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Zdjęcie 5 (Środek Niebieski)
-            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Zdjęcie 6 (Środek Niebieski!)
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Zdjęcie 1 (Bez zmian)
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // <-- NOWE ZDJĘCIE
+            right:  ['w','w','w', 'b','g','g', 'o','g','r'], // Zdjęcie 3
+            back:   ['w','w','w', 'g','r','o', 'y','y','r'], // Zdjęcie 4
+            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Zdjęcie 5
+            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Zdjęcie 6
         };
 
         const faceNames = ['top', 'left', 'front', 'right', 'back', 'bottom'];
@@ -130,19 +130,15 @@
 
         const steps = [
             {
-                desc: "To jest dokładna mapa Twojej kostki. <b>Biała ściana (Góra)</b> jest idealnie ułożona. Zauważ, że na ścianach bocznych (Front, Prawo, Tył, Lewo) górny rząd też jest biały – to dlatego, że te klocki są częścią białej ściany. To jest w 100% poprawne.",
-                highlight: ['top-0','top-1','top-2','top-3','top-4','top-5','top-6','top-7','top-8']
+                desc: "Zaktualizowano! Zgodnie z Twoim nowym zdjęciem, przednia ściana ma teraz <b>trzy pomarańczowe klocki na górze</b>. Pod nimi znajduje się rząd: Zielony, Pomarańczowy, Czerwony. Na samym dole: Zielony, Pomarańczowy, Niebieski.",
+                highlight: ['front-0','front-1','front-2', 'front-3','front-4','front-5', 'front-6','front-7','front-8']
             },
             {
-                desc: "Cel: Ułożenie środkowej warstwy. Zauważ, że na przedniej ścianie (Pomarańczowy środek) masz już idealnie wpasowany pomarańczowy klocek w środku. Reszta jest pomieszana.",
-                highlight: ['front-4']
+                desc: "Widzimy, że górna (biała) ściana jest nadal perfekcyjnie ułożona. Niestety, środkowa warstwa na przedniej ścianie (Zielony-Pomarańczowy-Czerwony) nie jest jeszcze ułożona poprawnie.",
+                highlight: ['front-3', 'front-4', 'front-5']
             },
             {
-                desc: "Aby ułożyć drugą warstwę, musimy odwrócić kostkę białą na dół. Patrząc na tę siatkę: wyobraź sobie, że biała ściana idzie na dół. Wtedy Twoja dolna ściana (ta z dwoma niebieskimi środkami) stanie się górną.",
-                highlight: []
-            },
-            {
-                desc: "Szukamy krawędzi na nowej górnej ścianie, które nie mają niebieskiego koloru (bo środek jest niebieski). Np. widzisz krawędź Zielono-Czerwoną? Musisz ją włożyć w odpowiednie miejsce algorytmem: U R U' R' U' F' U F (jeśli idzie w prawo) lub U' L' U L U F U' F' (jeśli w lewo).",
+                desc: "Aby kontynuować układanie drugiej warstwy, najlepiej obrócić fizyczną kostkę białą ścianą do dołu. Wtedy łatwiej będzie manewrować klockami środkowymi.",
                 highlight: []
             }
         ];
