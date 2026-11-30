@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Ruch po Ruchu (Idealna Zgodność)</title>
+    <title>Kostka Rubika - Ruch po Ruchu (Idealna Matematyka)</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -82,12 +82,13 @@
 
         .move-indicator {
             text-align: center;
-            font-size: 20px;
+            font-size: 22px;
             color: #00ffcc;
             font-weight: bold;
-            height: 30px;
+            height: 35px;
             margin-bottom: 10px;
             text-transform: uppercase;
+            letter-spacing: 2px;
         }
 
         .step-info {
@@ -141,7 +142,7 @@
 </head>
 <body>
 
-    <h1>Tryb Trenera: Ruch po Ruchu</h1>
+    <h1>Tryb Trenera: Idealna Zgodność</h1>
     
     <div class="scene">
         <div class="cube-container" id="cube-container"></div>
@@ -215,7 +216,7 @@
             }
         }
 
-        // --- POPRAWIONY SILNIK OBROTU ---
+        // --- SILNIK OBROTU (IDEALNA MATEMATYKA) ---
         function animateLayer(filterFunc, axis, angle, callback) {
             if (isAnimating) return;
             isAnimating = true;
@@ -223,33 +224,36 @@
             const layerCubies = cubies.filter(filterFunc);
             const rot = `rotate${axis.toUpperCase()}(${angle}deg)`;
 
-            // 1. Animacja wizualna
+            // 1. Animacja wizualna (obrót wokół środka kostki)
             layerCubies.forEach(c => {
+                // Obrót jest aplikowany PRZED translacją, dzięki czemu klocek "swobodnie" okrąża środek
                 c.element.style.transform = `${rot} translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
             });
 
-            // 2. Matematyka obrotu (zaktualizowana i sprawdzona)
+            // 2. Po zakończeniu animacji: update logiki i "wtopienie" nowej pozycji
             setTimeout(() => {
                 layerCubies.forEach(c => {
                     let newX = c.x, newY = c.y, newZ = c.z;
                     
-                    if (axis === 'y') { // Oś pionowa
+                    // POPRAWIONA MATEMATYKA (Zgodna z kierunkiem wskazówek zegara)
+                    if (axis === 'y') {
                         if (angle === -90) { newX = c.z; newZ = -c.x; } // Zgodnie z zegarem (w prawo)
                         else if (angle === 90) { newX = -c.z; newZ = c.x; } // Przeciwnie (w lewo)
-                    } else if (axis === 'x') { // Oś pozioma (Prawa ściana)
-                        if (angle === -90) { newY = -c.z; newZ = c.y; } // Do góry
-                        else if (angle === 90) { newY = c.z; newZ = -c.y; } // W dół
-                    } else if (axis === 'z') { // Oś głębokości (Przednia ściana)
-                        if (angle === 90) { newX = -c.y; newY = c.x; } // W prawo (zgodnie z zegarem)
-                        else if (angle === -90) { newX = c.y; newY = -c.x; } // W lewo
+                    } else if (axis === 'x') {
+                        if (angle === -90) { newY = c.z; newZ = -c.y; } // Do góry
+                        else if (angle === 90) { newY = -c.z; newZ = c.y; } // W dół
+                    } else if (axis === 'z') {
+                        if (angle === -90) { newX = c.y; newY = -c.x; } // W prawo
+                        else if (angle === 90) { newX = -c.y; newY = c.x; } // W lewo
                     }
 
                     c.x = newX; c.y = newY; c.z = newZ;
                     c.orient = `${rot} ${c.orient}`;
 
+                    // Natychmiastowe ustawienie nowej pozycji bazowej (bez animacji, by uniknąć klatkowania)
                     c.element.style.transition = 'none';
                     c.element.style.transform = `translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
-                    c.element.offsetHeight; 
+                    c.element.offsetHeight; // Reflow
                     c.element.style.transition = 'transform 0.3s ease-in-out';
                 });
 
@@ -258,19 +262,14 @@
             }, 300);
         }
 
-        // Definicje ruchów (z precyzyjnym określeniem kierunku wizualnego)
+        // Definicje ruchów z poprawnymi kątami
         const moves = {
-            // GÓRA (y=-1)
             'Góra w prawo': (cb) => animateLayer(c => c.y === -1, 'y', -90, cb),
             'Góra w lewo':  (cb) => animateLayer(c => c.y === -1, 'y', 90, cb),
-            
-            // PRAWA (x=1)
             'Prawa do góry': (cb) => animateLayer(c => c.x === 1, 'x', -90, cb),
             'Prawa w dół':   (cb) => animateLayer(c => c.x === 1, 'x', 90, cb),
-            
-            // PRZÓD (z=1)
-            'Przód w prawo': (cb) => animateLayer(c => c.z === 1, 'z', 90, cb),
-            'Przód w lewo':  (cb) => animateLayer(c => c.z === 1, 'z', -90, cb)
+            'Przód w prawo': (cb) => animateLayer(c => c.z === 1, 'z', -90, cb),
+            'Przód w lewo':  (cb) => animateLayer(c => c.z === 1, 'z', 90, cb)
         };
 
         // --- ALGORYTM (Wkładanie klocka do 2. warstwy w prawo) ---
@@ -328,9 +327,13 @@
 
             const moveCommand = algorithmSteps[currentMoveIndex].code;
             
+            // Zablokuj przycisk na czas animacji
+            document.getElementById('btn-execute').disabled = true;
+            
             moves[moveCommand](() => {
                 currentMoveIndex++;
                 updateUI();
+                document.getElementById('btn-execute').disabled = false;
             });
         }
 
