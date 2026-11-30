@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wizualny Pomocnik Kostki Rubika</title>
+    <title>Kostka Rubika - Twoje Kolory</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -16,56 +15,95 @@
             padding: 20px;
             margin: 0;
         }
-        h1 { color: #fca311; }
+        h1 { color: #fca311; text-align: center; }
         .container {
             display: flex;
             flex-direction: column;
             align-items: center;
             background: #2a2a35;
-            padding: 20px;
+            padding: 25px;
             border-radius: 12px;
             box-shadow: 0 8px 16px rgba(0,0,0,0.5);
-            max-width: 600px;
+            max-width: 700px;
+            width: 100%;
         }
+        
+        .faces-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .face-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .face-label {
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #ccc;
+        }
+
         .face-grid {
             display: grid;
-            grid-template-columns: repeat(3, 50px);
-            grid-template-rows: repeat(3, 50px);
-            gap: 4px;
-            background: #000;
+            grid-template-columns: repeat(3, 40px);
+            grid-template-rows: repeat(3, 40px);
+            gap: 3px;
+            background: #111;
             padding: 4px;
             border-radius: 6px;
-            margin: 10px;
+            border: 2px solid #444;
         }
+
         .sticker {
-            width: 50px;
-            height: 50px;
+            width: 40px;
+            height: 40px;
             border-radius: 4px;
             box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
-            transition: background-color 0.3s;
+            transition: all 0.3s;
         }
-        /* Kolory */
-        .w { background-color: #ffffff; } /* Biały */
+
+        /* Kolory dokładnie z Twoich zdjęć */
+        .w { background-color: #f2f2f2; } /* Biały */
         .y { background-color: #ffd500; } /* Żółty */
         .r { background-color: #c41e3a; } /* Czerwony */
         .o { background-color: #ff5800; } /* Pomarańczowy */
         .b { background-color: #0051ba; } /* Niebieski */
         .g { background-color: #009e60; } /* Zielony */
-        .x { background-color: #555; } /* Szary (nieistotny) */
-        
-        .cube-net {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            margin-bottom: 20px;
+
+        /* Efekt podświetlenia */
+        .highlight {
+            box-shadow: 0 0 10px 4px #00ffcc, inset 0 0 5px rgba(0,0,0,0.5);
+            transform: scale(1.05);
+            z-index: 10;
         }
+
+        .step-info {
+            text-align: center;
+            font-size: 16px;
+            min-height: 100px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            background: #1e1e24;
+            padding: 15px;
+            border-radius: 8px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .highlight-text { color: #fca311; font-weight: bold; }
+        
         .controls {
             display: flex;
-            gap: 10px;
-            margin-top: 20px;
+            gap: 15px;
         }
+
         button {
-            padding: 10px 20px;
+            padding: 12px 24px;
             font-size: 16px;
             cursor: pointer;
             background-color: #fca311;
@@ -73,32 +111,26 @@
             border-radius: 6px;
             font-weight: bold;
             color: #1e1e24;
-            transition: transform 0.1s;
+            transition: transform 0.1s, background-color 0.2s;
         }
+
         button:hover { background-color: #ffb733; }
         button:active { transform: scale(0.95); }
-        .step-info {
-            text-align: center;
-            font-size: 18px;
-            min-height: 80px;
-            margin-bottom: 10px;
-        }
-        .highlight { color: #fca311; font-weight: bold; }
-        .arrow { font-size: 24px; color: #fca311; }
     </style>
 </head>
 <body>
 
-    <h1>Krok 2: Druga Warstwa</h1>
-    <p>Trzymaj białą ścianę na dole. Patrz na żółtą ścianę (górę).</p>
+    <h1>Twój Aktualny Stan</h1>
+    <p style="text-align: center; color: #aaa;">Trzymaj kostkę tak, aby Zielony był z przodu, a Żółty na górze.</p>
     
     <div class="container">
+        <div class="faces-wrapper" id="cube-display">
+            <!-- Ściany generowane przez JS -->
+        </div>
+
         <div class="step-info" id="step-description">
             Kliknij "Następny krok", aby zobaczyć instrukcję.
         </div>
-
-        <!-- Tutaj będzie rysowana siatka kostki -->
-        <div class="cube-net" id="cube-display"></div>
 
         <div class="controls">
             <button onclick="prevStep()">Wstecz</button>
@@ -107,90 +139,114 @@
     </div>
 
     <script>
-        // Definiujemy kroki dla środkowej warstwy
-        // Używamy skrótów: w=biały, y=żółty, r=czerwony, o=pomarańczowy, b=niebieski, g=zielony, x=szary (tło/nieistotne)
+        // Kolory z Twoich zdjęć (odwrócone na potrzeby widoku z góry)
+        // 'y'=żółty, 'g'=zielony, 'r'=czerwony, 'o'=pomarańczowy, 'b'=niebieski
+        
+        const facesData = {
+            top: [
+                ['r','y','o'],
+                ['g','y','b'],
+                ['o','y','b']
+            ],
+            front: [
+                ['r','g','o'],
+                ['g','g','b'],
+                ['g','g','g']
+            ],
+            right: [
+                ['y','r','r'],
+                ['r','r','r'],
+                ['r','r','r']
+            ]
+        };
+
         const steps = [
             {
-                desc: "Krok 1: Szukamy na górnej (żółtej) ścianie krawędzi, która NIE MA koloru żółtego. W tym przykładzie jest to krawędź <span class='highlight'>Czerwono-Niebieska</span>.",
-                front: ['w','w','w','w','w','w','w','w','w'],
-                top: ['x','r','x','x','x','x','x','x','x'], // Uproszczenie wizualne
-                right: ['x','b','x','x','x','x','x','x','x'],
-                highlight: 'top-right'
+                desc: "Krok 1: Szukamy na górnej (żółtej) ścianie krawędzi, która <span class='highlight-text'>NIE MA koloru żółtego</span>. <br><br>Spójrz na prawy górny róg ściany zielonej. Mamy tam krawędź <span class='highlight-text'>Pomarańczowo-Niebieską</span>.",
+                highlight: ['front-2', 'top-8'] // Indeksy elementów do podświetlenia
             },
             {
-                desc: "Krok 2: Obracamy górną warstwę, aż kolor z boku (czerwony) <span class='highlight'>będzie pasował do środka ściany przedniej</span>.",
-                front: ['w','w','w','w','w','w','w','w','w'],
-                top: ['x','x','x','x','x','x','x','r','x'], 
-                right: ['x','x','x','x','x','x','x','b','x'],
-                highlight: 'front-top'
+                desc: "Krok 2: Widzisz pomarańczowy klocek na ścianie zielonej? Musimy obrócić całą górną warstwę (Żółtą ścianę) tak, aby ten pomarańczowy klocek spotkał się z pomarańczowym środkiem (który masz po lewej stronie kostki).",
+                highlight: ['front-2']
             },
             {
-                desc: "Krok 3: Ponieważ niebieski musi iść w PRAWO, wykonujemy algorytm: <br><span class='highlight'>U  R  U'  R'  U'  F'  U  F</span>",
-                front: ['w','w','w','w','w','w','w','w','w'],
-                top: ['x','x','x','x','x','x','x','x','x'], 
-                right: ['x','x','x','x','x','x','x','x','x'],
-                highlight: 'none'
+                desc: "Krok 3: Gdy pomarańczowy będzie pasował do pomarańczowego środka, a niebieski będzie na górze, wykonaj algorytm: <br><br><span class='highlight-text'>U' L' U L U F U' F'</span>",
+                highlight: []
             },
             {
-                desc: "Krawędź wskoczyła na swoje miejsce! Powtarzamy ten proces dla wszystkich 4 krawędzi drugiej warstwy. <br><br>Jeśli na górze nie ma już dobrych krawędzi, wyjmij złą krawędź ze środka tym samym algorytmem.",
-                front: ['w','w','w','w','w','w','w','w','w'],
-                top: ['x','x','x','x','x','x','x','x','x'], 
-                right: ['x','x','x','x','b','x','x','x','x'],
-                highlight: 'none'
+                desc: "Krawędź powinna wskoczyć na swoje miejsce w środkowej warstwie! <br><br>Powtarzaj ten proces dla pozostałych krawędzi bez żółtego. Jeśli na górze nie ma już takich krawędzi, wyjmij złą krawędź ze środka tym samym algorytmem.",
+                highlight: []
             }
         ];
 
         let currentStep = 0;
 
-        // Funkcja generująca planszę
-        function drawCube(step) {
+        function renderCube(highlightIds = []) {
             const display = document.getElementById('cube-display');
-            display.innerHTML = ''; // Czyścimy
+            display.innerHTML = '';
 
-            // Funkcja pomocnicza do rysowania jednej ściany
-            function createFace(colors, label) {
+            const faces = [
+                { name: 'Góra (Żółty)', id: 'top', data: facesData.top },
+                { name: 'Przód (Zielony)', id: 'front', data: facesData.front },
+                { name: 'Prawa (Czerwony)', id: 'right', data: facesData.right }
+            ];
+
+            faces.forEach(face => {
                 const faceDiv = document.createElement('div');
-                faceDiv.className = 'face-grid';
-                colors.forEach(c => {
-                    const sticker = document.createElement('div');
-                    sticker.className = 'sticker ' + c;
-                    faceDiv.appendChild(sticker);
+                faceDiv.className = 'face-container';
+
+                const label = document.createElement('div');
+                label.className = 'face-label';
+                label.innerText = face.name;
+                faceDiv.appendChild(label);
+
+                const grid = document.createElement('div');
+                grid.className = 'face-grid';
+
+                let index = 0;
+                face.data.forEach(row => {
+                    row.forEach(color => {
+                        const sticker = document.createElement('div');
+                        sticker.className = 'sticker ' + color;
+                        
+                        // Sprawdzanie czy podświetlić
+                        const id = face.id + '-' + index;
+                        if (highlightIds.includes(id)) {
+                            sticker.classList.add('highlight');
+                        }
+                        
+                        grid.appendChild(sticker);
+                        index++;
+                    });
                 });
-                return faceDiv;
-            }
 
-            // Rysujemy uproszczoną siatkę: Środek (Front), Góra (Top), Prawy (Right)
-            // W prawdziwej siatce bylibyśmy dokładniejsi, ale to wystarczy do zobrazowania ruchu.
-            
-            // Ściana przednia (z białą warstwą na dole)
-            display.appendChild(createFace(step.front, 'Front'));
-            
-            // Ściana górna (Żółta)
-            display.appendChild(createFace(step.top, 'Top'));
-            
-            // Ściana prawa
-            display.appendChild(createFace(step.right, 'Right'));
+                faceDiv.appendChild(grid);
+                display.appendChild(faceDiv);
+            });
+        }
 
-            // Aktualizacja tekstu
+        function updateStep() {
+            const step = steps[currentStep];
             document.getElementById('step-description').innerHTML = step.desc;
+            renderCube(step.highlight);
         }
 
         function nextStep() {
             if (currentStep < steps.length - 1) {
                 currentStep++;
-                drawCube(steps[currentStep]);
+                updateStep();
             }
         }
 
         function prevStep() {
             if (currentStep > 0) {
                 currentStep--;
-                drawCube(steps[currentStep]);
+                updateStep();
             }
         }
 
         // Inicjalizacja
-        drawCube(steps[0]);
+        updateStep();
     </script>
 </body>
 </html>
