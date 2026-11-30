@@ -3,146 +3,248 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Kompletna Mapa</title>
+    <title>Interaktywny Solver 3D - Twoja Kostka</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #1e1e24;
+            background-color: #121212;
             color: #fff;
             display: flex;
             flex-direction: column;
             align-items: center;
             padding: 20px;
             margin: 0;
+            overflow-x: hidden;
         }
-        h1 { color: #fca311; text-align: center; font-size: 24px; }
-        p { text-align: center; color: #ccc; max-width: 600px; font-size: 14px; line-height: 1.5; }
+        h1 { color: #fca311; text-align: center; margin-bottom: 5px; font-size: 22px;}
+        .subtitle { color: #aaa; text-align: center; margin-bottom: 10px; font-size: 13px;}
         
-        .cube-net {
-            display: grid;
-            grid-template-columns: repeat(4, 60px);
-            grid-template-rows: repeat(3, 60px);
-            gap: 5px;
+        /* Scena 3D */
+        .scene {
+            width: 200px;
+            height: 200px;
             margin: 30px 0;
-            background: #111;
-            padding: 10px;
-            border-radius: 10px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            perspective: 800px;
         }
-
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotateX(-25deg) rotateY(-35deg);
+        }
         .face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             grid-template-rows: repeat(3, 1fr);
-            gap: 2px;
-            background: #000;
-            padding: 3px;
-            border-radius: 4px;
+            gap: 3px;
+            padding: 4px;
+            background: #000; /* Czarne tło zapobiega zlewaniu się kolorów */
+            border-radius: 8px;
+            border: 2px solid #222;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
         }
-
         .sticker {
             width: 100%;
             height: 100%;
-            border-radius: 2px;
+            border-radius: 4px;
+            box-shadow: inset 0 0 4px rgba(0,0,0,0.5);
             transition: all 0.3s;
         }
-
-        /* Pozycje ścian na siatce */
-        .top    { grid-column: 2; grid-row: 1; }
-        .left   { grid-column: 1; grid-row: 2; }
-        .front  { grid-column: 2; grid-row: 2; }
-        .right  { grid-column: 3; grid-row: 2; }
-        .back   { grid-column: 4; grid-row: 2; }
-        .bottom { grid-column: 2; grid-row: 3; }
-
-        /* Kolory */
+        
+        /* Kolory z Twoich zdjęć */
         .w { background-color: #f2f2f2; } /* Biały */
         .y { background-color: #ffd500; } /* Żółty */
         .r { background-color: #c41e3a; } /* Czerwony */
         .o { background-color: #ff5800; } /* Pomarańczowy */
         .b { background-color: #0051ba; } /* Niebieski */
         .g { background-color: #009e60; } /* Zielony */
-
+        
+        /* Podświetlenie klocków do ruchu */
         .highlight {
-            box-shadow: 0 0 10px 3px #00ffcc;
-            transform: scale(1.1);
+            box-shadow: 0 0 15px 4px #00ffcc, inset 0 0 5px #fff;
+            transform: scale(1.05);
             z-index: 10;
             border: 1px solid #fff;
         }
 
-        .info-box {
-            background: #2a2a35;
+        /* Pozycjonowanie ścian 3D */
+        .front  { transform: rotateY(0deg) translateZ(100px); }
+        .back   { transform: rotateY(180deg) translateZ(100px); }
+        .right  { transform: rotateY(90deg) translateZ(100px); }
+        .left   { transform: rotateY(-90deg) translateZ(100px); }
+        .top    { transform: rotateX(90deg) translateZ(100px); }
+        .bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+        .container {
+            background: #1e1e24;
             padding: 20px;
-            border-radius: 10px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
             max-width: 600px;
+            width: 100%;
             box-sizing: border-box;
         }
+
+        .step-info {
+            text-align: center;
+            font-size: 15px;
+            min-height: 130px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            background: #2a2a35;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .highlight-text { color: #fca311; font-weight: bold; font-family: monospace; font-size: 18px;}
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 15px;
+            cursor: pointer;
+            background-color: #fca311;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            color: #1e1e24;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+        button:hover { background-color: #ffb733; }
+        button:active { transform: scale(0.95); }
+        button:disabled { background-color: #555; color: #888; cursor: not-allowed; }
     </style>
 </head>
 <body>
 
-    <h1>Kompletna Mapa Twojej Kostki</h1>
+    <h1>Twój Model 3D i Instrukcja</h1>
+    <p class="subtitle">Obróć kostkę, aby dopasować ją do stanu w rękach.</p>
     
-    <div class="info-box">
-        <p id="step-description">Kliknij "Następny krok", aby zobaczyć instrukcję.</p>
+    <div class="scene">
+        <div class="cube" id="cube"></div>
     </div>
 
-    <div class="cube-net">
-        <!-- Ściany generowane przez JS -->
-    </div>
+    <div class="container">
+        <div class="step-info" id="step-description">
+            Kliknij "Rozpocznij układanie".
+        </div>
 
-    <div style="display: flex; gap: 10px;">
-        <button onclick="prevStep()" style="padding: 10px 20px; font-weight: bold; cursor: pointer;">Wstecz</button>
-        <button onclick="nextStep()" style="padding: 10px 20px; font-weight: bold; cursor: pointer; background: #fca311;">Następny krok</button>
+        <div class="controls">
+            <button id="btn-prev" onclick="prevStep()" disabled>Wstecz</button>
+            <button id="btn-next" onclick="nextStep()">Rozpocznij układanie</button>
+            <button id="btn-flip" onclick="flipCube()" style="background-color: #00ffcc; display: none;">Odwróć kostkę (Biała na dół)</button>
+        </div>
     </div>
 
     <script>
-        // KOMPLETNA MAPA KOSTKI (Wszystkie 6 ścian!)
+        // DOKŁADNE ODWZOROWANIE TWOICH ZDJĘĆ (Zdjęcia 1-6)
         const facesData = {
             top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Biała Góra
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód (Pomarańczowy środek)
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Prawa (Zielony środek)
-            back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Tył (Czerwony środek)
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // Lewa (Niebieski środek)
-            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  // DÓŁ Z TWOJEGO NAJNOWSZEGO ZDJĘCIA
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód (Pomarańczowy)
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Prawa (Zielony)
+            back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Tył (Czerwony)
+            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // Lewa (Niebieski)
+            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  // Dół (Żółty)
         };
 
-        const faceNames = ['top', 'left', 'front', 'right', 'back', 'bottom'];
+        const cubeElement = document.getElementById('cube');
+        const faceNames = ['front', 'right', 'back', 'left', 'top', 'bottom'];
+        
+        // Stan kamery
+        let currentRotationX = -25;
+        let currentRotationY = -35;
+        let isFlipped = false;
 
+        // Renderowanie 3D
         function renderCube() {
-            const net = document.querySelector('.cube-net');
-            net.innerHTML = '';
-            
-            faceNames.forEach(faceName => {
+            cubeElement.innerHTML = '';
+            faceNames.forEach(face => {
                 const faceDiv = document.createElement('div');
-                faceDiv.className = `face ${faceName}`;
+                faceDiv.className = `face ${face}`;
                 
-                facesData[faceName].forEach((color, index) => {
+                facesData[face].forEach((color, index) => {
                     const sticker = document.createElement('div');
                     sticker.className = `sticker ${color}`;
-                    sticker.id = `${faceName}-${index}`;
+                    sticker.id = `${face}-${index}`;
                     faceDiv.appendChild(sticker);
                 });
-                net.appendChild(faceDiv);
+                cubeElement.appendChild(faceDiv);
             });
         }
 
+        // Logika obracania (Drag)
+        let isDragging = false;
+        let prevPos = { x: 0, y: 0 };
+
+        cubeElement.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            prevPos = { x: e.offsetX, y: e.offsetY };
+        });
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                currentRotationY += (e.offsetX - prevPos.x) * 0.5;
+                currentRotationX -= (e.offsetY - prevPos.y) * 0.5;
+                cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
+                prevPos = { x: e.offsetX, y: e.offsetY };
+            }
+        });
+        document.addEventListener('mouseup', () => { isDragging = false; });
+
+        // Dotyk na mobile
+        cubeElement.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            prevPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        });
+        document.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                currentRotationY += (e.touches[0].clientX - prevPos.x) * 0.5;
+                currentRotationX -= (e.touches[0].clientY - prevPos.y) * 0.5;
+                cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
+                prevPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+        }, {passive: false});
+        document.addEventListener('touchend', () => { isDragging = false; });
+
+        // KROKI INSTRUKCJI
         const steps = [
             {
-                desc: "Mamy komplet! Twoja biała ściana (góra) jest ułożona. Twoja żółta ściana (dół) ma już 5 na 9 klocków na miejscu. Zostało nam ułożenie <b>środkowej warstwy</b>.",
-                highlight: ['top-4', 'bottom-4']
+                title: "Witaj w instrukcji!",
+                desc: "Widzisz swoją kostkę w 3D. Masz idealnie ułożoną białą ścianę (na górze). Aby ułożyć resztę standardową metodą, musimy <b>odwrócić kostkę białą ścianą do dołu</b>.<br><br>1. Złap swoją fizyczną kostkę i obróć ją.<br>2. Kliknij zielony przycisk 'Odwróć kostkę', aby zobaczyć nową perspektywę.",
+                highlights: [],
+                showFlip: true
             },
             {
-                desc: "Aby ułożyć środek, musimy wyciągnąć z niego złe klocki. Spójrz na <b>przód (pomarańczowy środek)</b>. Ma on po bokach zielony i czerwony klocek, które tam nie pasują. Musimy je wyrzucić na górę.",
-                highlight: ['front-3', 'front-5']
+                title: "Krok 1: Znajdź krawędź",
+                desc: "Teraz na górze masz żółty środek. Patrzymy na górną warstwę i szukamy klocka krawędziowego (dwukolorowego), który <b>NIE MA koloru żółtego</b>.<br><br>Na Twojej kostce widać krawędź <b>Niebiesko-Czerwoną</b>. Obracaj górną warstwą, aż niebieski kolor zrówna się z niebieskim środkiem na boku.",
+                highlights: ['top-1', 'back-1'], // Wskazujemy na krawędź, którą trzeba znaleźć (na modelu to niebiesko-czerwony klocek na styku góry i tyłu)
+                showFlip: false
             },
             {
-                desc: "Złap fizyczną kostkę tak, aby <b>Pomarańczowy środek był z przodu</b>, a Biała ściana na górze. Teraz obróć całą kostkę do góry nogami (Biała na dół). Nowym przodem będzie ta ściana z żółtym środkiem (który teraz jest na górze).",
-                highlight: []
+                title: "Krok 2: Wstaw krawędź do środka",
+                desc: "Gdy niebieski kolor pasuje do niebieskiego środka, patrzymy na górny kolor klocka (u nas czerwony). Jeśli musi on iść w <b>PRAWO</b>, wykonujemy algorytm:<br><br><span class='highlight-text'>U R U' R' U' F' U F</span><br><br>Gdzie: U - góra, R - prawa, F - przód, ' - obrót w lewo.",
+                highlights: ['top-1'], 
+                showFlip: false
             },
             {
-                desc: "Skoro żółty środek jest teraz na górze, szukamy na nim krawędzi bez żółtego koloru. Jeśli ich nie ma, musimy wyciągnąć krawędź ze środka. Wykonaj ten algorytm dla złej krawędzi po prawej stronie przodu: <b>U R U' R' U' F' U F</b>. To wyrzuci zły klocek na górę!",
-                highlight: []
+                title: "Krok 3: Wyciągnij złe klocki",
+                desc: "Czasem zdarza się, że zły klocek utknął w środkowej warstwie. Wtedy musimy go 'wyciągnąć' na górę. Ustaw ten zły klocek z przodu (po prawej) i wykonaj ten sam algorytm: <span class='highlight-text'>U R U' R' U' F' U F</span>.",
+                highlights: ['front-5'], // Przykład złego klocka
+                showFlip: false
+            },
+            {
+                title: "Krok 4: Powtarzaj",
+                desc: "Powtarzaj kroki 1-3 dla wszystkich 4 krawędzi. Gdy środek (druga warstwa) będzie ułożony, przejdziemy do układania żółtego krzyża na górze!",
+                highlights: [],
+                showFlip: false
             }
         ];
 
@@ -150,20 +252,32 @@
 
         function updateStep() {
             const step = steps[currentStep];
-            document.getElementById('step-description').innerHTML = step.desc;
+            document.getElementById('step-description').innerHTML = `<b>${step.title}</b><br><br>${step.desc}`;
             
+            // Reset podświetleń
             document.querySelectorAll('.sticker').forEach(s => s.classList.remove('highlight'));
-            step.highlight.forEach(id => {
+            // Dodaj nowe
+            step.highlights.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('highlight');
             });
 
-            if(currentStep === steps.length - 1) {
-                document.querySelector('button:nth-child(2)').disabled = true;
-                document.querySelector('button:nth-child(2)').style.opacity = '0.5';
+            // Zarządzanie przyciskami
+            document.getElementById('btn-prev').disabled = (currentStep === 0);
+            document.getElementById('btn-next').disabled = (currentStep === steps.length - 1);
+            
+            const flipBtn = document.getElementById('btn-flip');
+            if (step.showFlip) {
+                flipBtn.style.display = 'block';
             } else {
-                document.querySelector('button:nth-child(2)').disabled = false;
-                document.querySelector('button:nth-child(2)').style.opacity = '1';
+                flipBtn.style.display = 'none';
+            }
+
+            // Zmiana tekstu na pierwszym przycisku
+            if (currentStep === 0) {
+                document.getElementById('btn-next').innerText = "Zaczynamy!";
+            } else {
+                document.getElementById('btn-next').innerText = "Następny krok";
             }
         }
 
@@ -179,6 +293,20 @@
                 currentStep--;
                 updateStep();
             }
+        }
+
+        function flipCube() {
+            if (!isFlipped) {
+                // Obracamy o 180 stopni w osi X, aby biała ściana była na dole
+                currentRotationX += 180;
+                isFlipped = true;
+                document.getElementById('btn-flip').innerText = "Przywróć widok (Biała na górę)";
+            } else {
+                currentRotationX -= 180;
+                isFlipped = false;
+                document.getElementById('btn-flip').innerText = "Odwróć kostkę (Biała na dół)";
+            }
+            cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
         }
 
         renderCube();
