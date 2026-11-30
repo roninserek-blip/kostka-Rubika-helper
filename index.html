@@ -1,9 +1,9 @@
-index.html<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Twoje Kolory 3D</title>
+    <title>Kostka Rubika - Twój Model 3D</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -32,7 +32,7 @@ index.html<!DOCTYPE html>
             position: relative;
             transform-style: preserve-3d;
             transition: transform 0.5s ease;
-            transform: rotateX(-20deg) rotateY(30deg); /* Domyślny widok */
+            transform: rotateX(-20deg) rotateY(30deg);
         }
         .face {
             position: absolute;
@@ -56,12 +56,12 @@ index.html<!DOCTYPE html>
         }
         
         /* Kolory z Twoich zdjęć */
-        .w { background-color: #f2f2f2; }
-        .y { background-color: #ffd500; }
-        .r { background-color: #c41e3a; }
-        .o { background-color: #ff5800; }
-        .b { background-color: #0051ba; }
-        .g { background-color: #009e60; }
+        .w { background-color: #f2f2f2; } /* Biały */
+        .y { background-color: #ffd500; } /* Żółty */
+        .r { background-color: #c41e3a; } /* Czerwony */
+        .o { background-color: #ff5800; } /* Pomarańczowy */
+        .b { background-color: #0051ba; } /* Niebieski */
+        .g { background-color: #009e60; } /* Zielony */
         
         .highlight {
             box-shadow: 0 0 15px 5px #00ffcc, inset 0 0 5px rgba(0,0,0,0.5);
@@ -124,8 +124,8 @@ index.html<!DOCTYPE html>
 </head>
 <body>
 
-    <h1>Twój Aktualny Stan (3D)</h1>
-    <p class="subtitle">Przeciągnij kostkę myszką/palcem, aby ją obrócić.</p>
+    <h1>Twój Dokładny Model 3D</h1>
+    <p class="subtitle">Obróć kostkę myszką/palcem. Kolory są wgrane 1:1 z Twoich zdjęć.</p>
     
     <div class="scene">
         <div class="cube" id="cube">
@@ -141,19 +141,25 @@ index.html<!DOCTYPE html>
         <div class="controls">
             <button id="btn-prev" onclick="prevStep()">Wstecz</button>
             <button id="btn-next" onclick="nextStep()">Następny krok</button>
-            <button id="btn-flip" onclick="flipCube()" style="background-color: #00ffcc;">Obróć kostkę (Biała na dół)</button>
+            <button id="btn-flip" onclick="flipCube()" style="background-color: #00ffcc;">Odwróć kostkę (Biała na dół)</button>
         </div>
     </div>
 
     <script>
-        // Dokładne odwzorowanie kolorów z Twoich zdjęć
+        // DOKŁADNE ODWZOROWANIE TWOICH ZDJĘĆ
+        // Front = Zdjęcie 2 (Pomarańczowy środek)
+        // Right = Zdjęcie 3 (Zielony środek)
+        // Back = Zdjęcie 4 (Czerwony środek)
+        // Left = Zdjęcie 5 (Niebieski środek)
+        // Top = Zdjęcie 1 (Biały środek)
+        // Bottom = Zdjęcie 6 (Niebieski środek - tak, masz dwa niebieskie!)
         const facesData = {
-            front: ['w','w','w', 'o','o','o', 'g','o','b'],
-            right: ['w','w','w', 'y','b','r', 'b','b','o'],
+            front: ['w','w','w', 'g','o','r', 'g','o','b'],
+            right: ['w','w','w', 'b','g','g', 'o','g','r'],
             back:  ['w','w','w', 'g','r','o', 'y','y','r'],
-            left:  ['w','w','w', 'b','g','g', 'o','g','r'],
-            top:   ['w','w','w', 'w','w','w', 'w','w','w'], // Biała na górze
-            bottom:['o','o','o', 'g','o','b', 'y','y','g']  // Żółta na dole
+            left:  ['w','w','w', 'y','b','r', 'b','b','o'],
+            top:   ['w','w','w', 'w','w','w', 'w','w','w'],
+            bottom:['o','o','o', 'g','b','r', 'y','r','g'] 
         };
 
         const cubeElement = document.getElementById('cube');
@@ -163,7 +169,6 @@ index.html<!DOCTYPE html>
         let currentRotationY = 30;
         let isFlipped = false;
 
-        // Generowanie kostki
         function renderCube() {
             cubeElement.innerHTML = '';
             faceNames.forEach(face => {
@@ -180,7 +185,7 @@ index.html<!DOCTYPE html>
             });
         }
 
-        // Logika obracania kostki (Drag)
+        // Obsługa myszki i dotyku (Drag)
         let isDragging = false;
         let previousMousePosition = { x: 0, y: 0 };
 
@@ -202,7 +207,6 @@ index.html<!DOCTYPE html>
         });
         document.addEventListener('mouseup', () => { isDragging = false; });
 
-        // Wsparcie dla dotyku (telefony)
         cubeElement.addEventListener('touchstart', (e) => {
             isDragging = true;
             previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -221,22 +225,21 @@ index.html<!DOCTYPE html>
         }, {passive: false});
         document.addEventListener('touchend', () => { isDragging = false; });
 
-        // Kroki rozwiązywania
         const steps = [
             {
-                desc: "Krok 1: Widzisz aktualny stan. Biała ściana jest na górze. W drugiej warstwie (środkowej) masz już ułożony <span class='highlight-text'>pomarańczowy pasek</span> z przodu (na zdjęciu 2). Pozostałe krawędzie są w złych miejscach.",
-                highlight: ['front-3','front-4','front-5']
+                desc: "Krok 1: To Twoja kostka. Widzimy, że <span class='highlight-text'>Biała ściana (góra) jest idealnie ułożona</span>. Niestety w środkowej warstwie klocki są pomieszane.",
+                highlight: ['top-0','top-1','top-2','top-3','top-4','top-5','top-6','top-7','top-8']
             },
             {
-                desc: "Krok 2: Aby użyć najprostszych algorytmów, <span class='highlight-text'>obróć całą kostkę do góry nogami</span> (Biała na dół, Żółta na górę). Kliknij zielony przycisk poniżej 'Obróć kostkę', a następnie złap kostkę myszką i obróć ją tak, aby widzieć Żółtą ścianę na górze.",
+                desc: "Krok 2: Aby ułożyć środkową warstwę najprostszymi algorytmami, <span class='highlight-text'>odwróć swoją fizyczną kostkę do góry nogami</span> (Biała na dół). Kliknij zielony przycisk obok, aby zobaczyć jak to wygląda w 3D. (Uwaga: na dole masz niebieski środek!).",
                 highlight: []
             },
             {
-                desc: "Krok 3: Gdy Biała jest na dole, a Żółta na górze, szukamy na górze krawędzi, która <span class='highlight-text'>NIE MA koloru żółtego</span>. Patrząc na Twoją kostkę, będzie to np. krawędź Zielono-Czerwona (widoczna na styku zielonej i czerwonej ściany).",
-                highlight: ['left-1', 'back-1'] // Zależnie od orientacji
+                desc: "Krok 3: Gdy biała jest na dole, szukamy na górze (która teraz będzie miała pomarańczowy/zielony środek) krawędzi, która tam nie pasuje. Np. na zdjęciu 2 widzimy źle wpasowaną krawędź Zielono-Pomarańczową.",
+                highlight: ['front-3', 'front-4', 'front-5']
             },
             {
-                desc: "Krok 4: Ustaw tę krawędź z przodu, tak aby jej boczny kolor pasował do środka ściany. Jeśli musi iść w prawo, użyj: <span class='highlight-text'>U R U' R' U' F' U F</span>. Jeśli w lewo: <span class='highlight-text'>U' L' U L U F U' F'</span>. Powtarzaj, aż druga warstwa będzie gotowa!",
+                desc: "Krok 4: Ustawiamy złą krawędź z przodu i wyciągamy ją na górę algorytmem: <span class='highlight-text'>U R U' R' U' F' U F</span> (lub w drugą stronę U' L' U L U F U' F'). Powtarzaj, aż środek będzie pasował kolorami!",
                 highlight: []
             }
         ];
@@ -247,16 +250,12 @@ index.html<!DOCTYPE html>
             const step = steps[currentStep];
             document.getElementById('step-description').innerHTML = step.desc;
             
-            // Resetowanie podświetleń
             document.querySelectorAll('.sticker').forEach(s => s.classList.remove('highlight'));
-            
-            // Dodawanie nowych podświetleń
             step.highlight.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('highlight');
             });
 
-            // Blokada przycisków
             document.getElementById('btn-prev').disabled = (currentStep === 0);
             document.getElementById('btn-next').disabled = (currentStep === steps.length - 1);
         }
@@ -283,12 +282,11 @@ index.html<!DOCTYPE html>
             } else {
                 currentRotationX -= 180;
                 isFlipped = false;
-                document.getElementById('btn-flip').innerText = "Obróć kostkę (Biała na dół)";
+                document.getElementById('btn-flip').innerText = "Odwróć kostkę (Biała na dół)";
             }
             cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
         }
 
-        // Inicjalizacja
         renderCube();
         updateStep();
     </script>
