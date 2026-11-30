@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Prawdziwy Solver Krok po Kroku</title>
+    <title>Kostka Rubika - Ruch po Ruchu</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -41,7 +41,7 @@
             left: 30px;
             top: 30px;
             transform-style: preserve-3d;
-            transition: transform 0.3s ease-in-out; /* Szybsza animacja dla płynności */
+            transition: transform 0.3s ease-in-out;
         }
 
         .cubie-face {
@@ -70,12 +70,6 @@
         .b { background-color: #0051ba; border-color: #003d8c; }
         .g { background-color: #009e60; border-color: #007a4a; }
 
-        /* Proste Strzałki */
-        .arrow-container { position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 100; }
-        .arrow-svg { position: absolute; display: none; }
-        .arrow-svg.show { display: block; }
-        .arr-up { bottom: -90px; left: 0; width: 240px; height: 70px; }
-
         .container {
             background: #1e1e24;
             padding: 20px;
@@ -88,8 +82,8 @@
 
         .step-info {
             text-align: left;
-            font-size: 15px;
-            min-height: 120px;
+            font-size: 16px;
+            min-height: 100px;
             margin-bottom: 20px;
             line-height: 1.6;
             background: #2a2a35;
@@ -118,41 +112,48 @@
         button:hover { background-color: #ffb733; }
         button:active { transform: scale(0.95); }
         button:disabled { background-color: #555; color: #888; cursor: not-allowed; }
+        
+        .move-btn {
+            background-color: #4CAF50;
+            color: white;
+            display: none;
+            width: 100%;
+            font-size: 18px;
+            padding: 15px;
+        }
+        .reset-btn {
+            background-color: #c41e3a;
+            color: white;
+            display: none;
+            width: 100%;
+        }
     </style>
 </head>
 <body>
 
-    <h1>Silnik Uczący - Krok po Kroku</h1>
+    <h1>Tryb Trenera: Ruch po Ruchu</h1>
     
     <div class="scene">
         <div class="cube-container" id="cube-container"></div>
-        <div class="arrow-container">
-            <svg class="arrow-svg arr-up" id="arr-cube-up" viewBox="0 0 240 70">
-                <line x1="60" y1="60" x2="60" y2="20" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/>
-                <polygon points="60,0 45,25 75,25" fill="#00ffcc" />
-                <line x1="120" y1="60" x2="120" y2="20" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/>
-                <polygon points="120,0 105,25 135,25" fill="#00ffcc" />
-                <line x1="180" y1="60" x2="180" y2="20" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/>
-                <polygon points="180,0 165,25 195,25" fill="#00ffcc" />
-            </svg>
-        </div>
     </div>
 
     <div class="container">
         <div class="step-info" id="step-description">
-            Kliknij "Rozpocznij", aby zobaczyć instrukcję.
+            Kliknij "Rozpocznij", aby zacząć układanie.
         </div>
 
         <div class="controls">
-            <button id="btn-prev" onclick="prevStep()" disabled>Wstecz</button>
-            <button id="btn-next" onclick="nextStep()">Rozpocznij</button>
+            <button id="btn-next" onclick="startAlgorithm()">Rozpocznij</button>
         </div>
+        
         <div class="controls" style="margin-top: 10px;">
-            <button id="btn-play" onclick="executeSequence()" style="background-color: #4CAF50; color: white; display: none; width: 100%;">▶ WYKONAJ ALGORYTM</button>
+            <button id="btn-execute" class="move-btn" onclick="executeNextMove()">▶ WYKONAJ TEN RUCH</button>
+            <button id="btn-reset" class="reset-btn" onclick="resetAlgorithm()">Zacznij od nowa</button>
         </div>
     </div>
 
     <script>
+        // TWOJE KOLORY
         const facesData = {
             top:    ['w','w','w', 'w','w','w', 'w','w','w'],
             front:  ['o','o','o', 'g','o','r', 'g','o','b'],
@@ -165,10 +166,11 @@
         const cubeContainer = document.getElementById('cube-container');
         let cubies = [];
         let isAnimating = false;
-        let moveQueue = []; // Kolejka ruchów do wykonania
 
         // --- GENEROWANIE KOSTKI ---
         function initCube() {
+            cubeContainer.innerHTML = ''; // Reset kontenera
+            cubies = [];
             for (let x = -1; x <= 1; x++) {
                 for (let y = -1; y <= 1; y++) {
                     for (let z = -1; z <= 1; z++) {
@@ -202,40 +204,39 @@
             }
         }
 
-        // --- SILNIK RUCHÓW (WARSTWY) ---
-        
-        // Funkcja pomocnicza do animacji pojedynczej warstwy
+        // --- SILNIK RUCHÓW (JEDNA WARSTWA) ---
         function animateLayer(filterFunc, axis, direction, callback) {
+            if (isAnimating) return;
+            isAnimating = true;
+
             const layerCubies = cubies.filter(filterFunc);
             let angle = direction === 1 ? 90 : -90;
-            if (axis === 'x') angle = direction === 1 ? -90 : 90; // Odwrócenie dla osi X
-            if (axis === 'z') angle = direction === 1 ? -90 : 90; // Odwrócenie dla osi Z
+            if (axis === 'x') angle = direction === 1 ? -90 : 90; 
+            if (axis === 'z') angle = direction === 1 ? -90 : 90; 
 
-            // 1. Animacja
+            // 1. Animacja wizualna
             layerCubies.forEach(c => {
                 let rot = `rotate${axis.toUpperCase()}(${angle}deg)`;
                 c.element.style.transform = `${rot} translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
             });
 
-            // 2. Aktualizacja logiki po animacji
+            // 2. Aktualizacja logiki
             setTimeout(() => {
                 layerCubies.forEach(c => {
                     let newX = c.x, newY = c.y, newZ = c.z;
                     
-                    // Matematyka obrotu
                     if (axis === 'y') {
                         if (direction === 1) { newX = c.z; newZ = -c.x; } 
                         else { newX = -c.z; newZ = c.x; }
                     } else if (axis === 'x') {
-                        if (direction === 1) { newY = -c.z; newZ = c.y; } // Obrót w górę (R)
+                        if (direction === 1) { newY = -c.z; newZ = c.y; } 
                         else { newY = c.z; newZ = -c.y; }
                     } else if (axis === 'z') {
-                        if (direction === 1) { newX = -c.y; newY = c.x; } // Obrót w prawo (F)
+                        if (direction === 1) { newX = -c.y; newY = c.x; } 
                         else { newX = c.y; newY = -c.x; }
                     }
 
                     c.x = newX; c.y = newY; c.z = newZ;
-                    
                     let rot = `rotate${axis.toUpperCase()}(${angle}deg)`;
                     c.orient = `${rot} ${c.orient}`;
 
@@ -245,89 +246,92 @@
                     c.element.style.transition = 'transform 0.3s ease-in-out';
                 });
 
+                isAnimating = false;
                 if (callback) callback();
             }, 300);
         }
 
-        // Definicje ruchów (Zgodnie z metodą warstwową)
-        function moveU(cb) { animateLayer(c => c.y === -1, 'y', -1, cb); } // Góra w prawo (zgodnie z zegarem)
-        function moveUPrime(cb) { animateLayer(c => c.y === -1, 'y', 1, cb); } // Góra w lewo
-        function moveR(cb) { animateLayer(c => c.x === 1, 'x', 1, cb); } // Prawa do góry
-        function moveRPrime(cb) { animateLayer(c => c.x === 1, 'x', -1, cb); } // Prawa w dół
-        function moveF(cb) { animateLayer(c => c.z === 1, 'z', 1, cb); } // Przód w prawo
-        function moveFPrime(cb) { animateLayer(c => c.z === 1, 'z', -1, cb); } // Przód w lewo
+        // Definicje pojedynczych ruchów
+        const moves = {
+            'U':  (cb) => animateLayer(c => c.y === -1, 'y', -1, cb), // Góra w prawo
+            "U'": (cb) => animateLayer(c => c.y === -1, 'y', 1, cb),  // Góra w lewo
+            'R':  (cb) => animateLayer(c => c.x === 1, 'x', 1, cb),   // Prawa do góry
+            "R'": (cb) => animateLayer(c => c.x === 1, 'x', -1, cb),  // Prawa w dół
+            'F':  (cb) => animateLayer(c => c.z === 1, 'z', 1, cb),   // Przód w prawo
+            "F'": (cb) => animateLayer(c => c.z === 1, 'z', -1, cb)   // Przód w lewo
+        };
 
-        // Główny procesor kolejki
-        function processQueue() {
-            if (moveQueue.length === 0) {
-                isAnimating = false;
-                document.getElementById('btn-play').innerText = "▶ WYKONAJ ALGORYTM";
-                return;
+        // --- DEFINICJA ALGORYTMU (Krok po kroku) ---
+        // Przykład: Wkładanie klocka do 2. warstwy w prawo (U R U' R' U' F' U F)
+        const algorithmSteps = [
+            { code: 'U',  desc: "Obróć GÓRNĄ ścianę w PRAWO (zgodnie z ruchem wskazówek zegara)." },
+            { code: 'R',  desc: "Obróć PRAWĄ ścianę do GÓRY (w stronę sufitu)." },
+            { code: "U'", desc: "Obróć GÓRNĄ ścianę w LEWO (przeciwnie do ruchu wskazówek zegara)." },
+            { code: "R'", desc: "Obróć PRAWĄ ścianę w DÓŁ." },
+            { code: "U'", desc: "Obróć GÓRNĄ ścianę w LEWO." },
+            { code: "F'", desc: "Obróć PRZEDNIĄ ścianę w LEWO." },
+            { code: 'U',  desc: "Obróć GÓRNĄ ścianę w PRAWO." },
+            { code: 'F',  desc: "Obróć PRZEDNIĄ ścianę w PRAWO." }
+        ];
+
+        let currentMoveIndex = 0;
+
+        // --- INTERFEJS ---
+        function updateUI() {
+            const infoBox = document.getElementById('step-description');
+            const btnNext = document.getElementById('btn-next');
+            const btnExecute = document.getElementById('btn-execute');
+            const btnReset = document.getElementById('btn-reset');
+
+            if (currentMoveIndex === 0 && !btnExecute.classList.contains('move-btn-active')) {
+                // Stan początkowy
+                infoBox.innerHTML = "Witaj w trybie trenera! Komputer wykona ruchy za Ciebie.<br><br>Przygotuj fizyczną kostkę. Upewnij się, że trzymasz ją <b>Białą ścianą do dołu</b>.";
+                btnNext.style.display = 'block';
+                btnExecute.style.display = 'none';
+                btnReset.style.display = 'none';
+            } else if (currentMoveIndex < algorithmSteps.length) {
+                // Trwa algorytm
+                const step = algorithmSteps[currentMoveIndex];
+                infoBox.innerHTML = `<b>Ruch ${currentMoveIndex + 1} z ${algorithmSteps.length}:</b><br><br>${step.desc}`;
+                btnNext.style.display = 'none';
+                btnExecute.style.display = 'block';
+                btnReset.style.display = 'none';
+            } else {
+                // Koniec algorytmu
+                infoBox.innerHTML = "<b>Algorytm zakończony!</b><br><br>Klocek powinien być na swoim miejscu w środkowej warstwie. Możesz zacząć od nowa.";
+                btnExecute.style.display = 'none';
+                btnReset.style.display = 'block';
             }
+        }
 
-            isAnimating = true;
-            document.getElementById('btn-play').innerText = "Trwa wykonywanie...";
+        function startAlgorithm() {
+            currentMoveIndex = 0;
+            initCube(); // Reset kostki do stanu wyjściowego
+            document.getElementById('btn-execute').classList.add('move-btn-active');
+            updateUI();
+        }
+
+        function executeNextMove() {
+            if (isAnimating || currentMoveIndex >= algorithmSteps.length) return;
+
+            // Pobierz kod ruchu (np. 'U' lub "R'")
+            const moveCode = algorithmSteps[currentMoveIndex].code;
             
-            const move = moveQueue.shift();
-            move(() => {
-                // Po wykonaniu ruchu, odczekaj chwilę i weź następny
-                setTimeout(processQueue, 100); 
+            // Wykonaj ruch i po zakończeniu przejdź do kolejnego kroku
+            moves[moveCode](() => {
+                currentMoveIndex++;
+                updateUI();
             });
         }
 
-        // --- INTERFEJS I KROKI ---
-        
-        const steps = [
-            {
-                desc: "Witaj! Mamy działający silnik 3D. Zauważ, że widzimy Białą ścianę na górze. Aby zacząć układanie, <b>odwróć fizyczną kostkę Białą ścianą do dołu</b>.",
-                moveSeq: null
-            },
-            {
-                desc: "Załóżmy, że na górnej warstwie (z żółtym środkiem) znalazłeś klocek <b>Zielono-Czerwony</b>, który musi iść w <b>PRAWO</b>. Wykonaj ten algorytm. Kliknij Play, aby zobaczyć go w 3D!",
-                // Sekwencja: U R U' R' U' F' U F
-                moveSeq: [moveU, moveR, moveUPrime, moveRPrime, moveUPrime, moveFPrime, moveU, moveF]
-            }
-        ];
-
-        let currentStep = 0;
-
-        function updateStep() {
-            const step = steps[currentStep];
-            document.getElementById('step-description').innerHTML = `<b>Krok ${currentStep + 1} z ${steps.length}</b><br><br>${step.desc}`;
-            
-            document.getElementById('btn-prev').disabled = (currentStep === 0);
-            document.getElementById('btn-next').disabled = (currentStep === steps.length - 1);
-            
-            const btnPlay = document.getElementById('btn-play');
-            if (step.moveSeq) {
-                btnPlay.style.display = 'block';
-                btnPlay.disabled = false;
-                btnPlay.innerText = "▶ WYKONAJ ALGORYTM";
-            } else {
-                btnPlay.style.display = 'none';
-            }
-        }
-
-        function nextStep() {
-            if (currentStep < steps.length - 1) { currentStep++; updateStep(); }
-        }
-
-        function prevStep() {
-            if (currentStep > 0) { currentStep--; updateStep(); }
-        }
-
-        function executeSequence() {
-            if (isAnimating) return;
-            const step = steps[currentStep];
-            if (step.moveSeq) {
-                moveQueue = [...step.moveSeq]; // Kopiujemy sekwencję do kolejki
-                processQueue();
-            }
+        function resetAlgorithm() {
+            document.getElementById('btn-execute').classList.remove('move-btn-active');
+            startAlgorithm();
         }
 
         // Start
         initCube();
-        updateStep();
+        updateUI();
     </script>
 </body>
 </html>
