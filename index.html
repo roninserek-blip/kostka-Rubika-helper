@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interaktywny Solver 3D - Twoja Kostka</title>
+    <title>Interaktywny Solver 3D - Prosta Instrukcja</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -43,7 +43,7 @@
             grid-template-rows: repeat(3, 1fr);
             gap: 3px;
             padding: 4px;
-            background: #000; /* Czarne tło zapobiega zlewaniu się kolorów */
+            background: #000;
             border-radius: 8px;
             border: 2px solid #222;
             box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
@@ -91,16 +91,24 @@
         }
 
         .step-info {
-            text-align: center;
+            text-align: left;
             font-size: 15px;
-            min-height: 130px;
+            min-height: 150px;
             margin-bottom: 20px;
-            line-height: 1.5;
+            line-height: 1.6;
             background: #2a2a35;
             padding: 15px;
             border-radius: 8px;
         }
-        .highlight-text { color: #fca311; font-weight: bold; font-family: monospace; font-size: 18px;}
+        .highlight-text { color: #fca311; font-weight: bold; }
+        .move-list {
+            background: #111;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #fca311;
+        }
+        .move-list li { margin-bottom: 5px; }
         
         .controls {
             display: flex;
@@ -126,8 +134,8 @@
 </head>
 <body>
 
-    <h1>Twój Model 3D i Instrukcja</h1>
-    <p class="subtitle">Obróć kostkę, aby dopasować ją do stanu w rękach.</p>
+    <h1>Twój Model 3D i Prosta Instrukcja</h1>
+    <p class="subtitle">Obróć kostkę myszką, aby dopasować ją do stanu w rękach.</p>
     
     <div class="scene">
         <div class="cube" id="cube"></div>
@@ -146,7 +154,7 @@
     </div>
 
     <script>
-        // DOKŁADNE ODWZOROWANIE TWOICH ZDJĘĆ (Zdjęcia 1-6)
+        // DOKŁADNE ODWZOROWANIE TWOICH ZDJĘĆ
         const facesData = {
             top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Biała Góra
             front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód (Pomarańczowy)
@@ -159,12 +167,10 @@
         const cubeElement = document.getElementById('cube');
         const faceNames = ['front', 'right', 'back', 'left', 'top', 'bottom'];
         
-        // Stan kamery
         let currentRotationX = -25;
         let currentRotationY = -35;
         let isFlipped = false;
 
-        // Renderowanie 3D
         function renderCube() {
             cubeElement.innerHTML = '';
             faceNames.forEach(face => {
@@ -181,7 +187,7 @@
             });
         }
 
-        // Logika obracania (Drag)
+        // Obsługa myszki i dotyku
         let isDragging = false;
         let prevPos = { x: 0, y: 0 };
 
@@ -199,7 +205,6 @@
         });
         document.addEventListener('mouseup', () => { isDragging = false; });
 
-        // Dotyk na mobile
         cubeElement.addEventListener('touchstart', (e) => {
             isDragging = true;
             prevPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -214,35 +219,41 @@
         }, {passive: false});
         document.addEventListener('touchend', () => { isDragging = false; });
 
-        // KROKI INSTRUKCJI
+        // KROKI INSTRUKCJI - PROSTYM JĘZYKIEM
         const steps = [
             {
                 title: "Witaj w instrukcji!",
-                desc: "Widzisz swoją kostkę w 3D. Masz idealnie ułożoną białą ścianę (na górze). Aby ułożyć resztę standardową metodą, musimy <b>odwrócić kostkę białą ścianą do dołu</b>.<br><br>1. Złap swoją fizyczną kostkę i obróć ją.<br>2. Kliknij zielony przycisk 'Odwróć kostkę', aby zobaczyć nową perspektywę.",
+                desc: "Widzisz swoją kostkę w 3D. Masz idealnie ułożoną białą ścianę (na górze). Aby ułożyć resztę, musimy <b>odwrócić kostkę białą ścianą do dołu</b>.<br><br>1. Złap swoją fizyczną kostkę i obróć ją.<br>2. Kliknij zielony przycisk 'Odwróć kostkę', aby zobaczyć nową perspektywę.",
                 highlights: [],
                 showFlip: true
             },
             {
                 title: "Krok 1: Znajdź krawędź",
-                desc: "Teraz na górze masz żółty środek. Patrzymy na górną warstwę i szukamy klocka krawędziowego (dwukolorowego), który <b>NIE MA koloru żółtego</b>.<br><br>Na Twojej kostce widać krawędź <b>Niebiesko-Czerwoną</b>. Obracaj górną warstwą, aż niebieski kolor zrówna się z niebieskim środkiem na boku.",
-                highlights: ['top-1', 'back-1'], // Wskazujemy na krawędź, którą trzeba znaleźć (na modelu to niebiesko-czerwony klocek na styku góry i tyłu)
+                desc: "Teraz na górze masz żółty środek. Patrzymy na górną warstwę i szukamy klocka krawędziowego (dwukolorowego), który <b>NIE MA koloru żółtego</b>.<br><br>Na Twojej kostce widać np. krawędź <b>Niebiesko-Czerwoną</b>. Obracaj górną warstwą (tą z żółtym środkiem), aż niebieski kolor zrówna się z niebieskim środkiem na boku.",
+                highlights: ['top-1', 'back-1'],
                 showFlip: false
             },
             {
-                title: "Krok 2: Wstaw krawędź do środka",
-                desc: "Gdy niebieski kolor pasuje do niebieskiego środka, patrzymy na górny kolor klocka (u nas czerwony). Jeśli musi on iść w <b>PRAWO</b>, wykonujemy algorytm:<br><br><span class='highlight-text'>U R U' R' U' F' U F</span><br><br>Gdzie: U - góra, R - prawa, F - przód, ' - obrót w lewo.",
-                highlights: ['top-1'], 
+                title: "Krok 2: Wstaw krawędź do środka (w prawo)",
+                desc: "Załóżmy, że ustawiłeś klocek przodem do siebie i jego górny kolor (np. czerwony) wskazuje, że musi iść w <b>PRAWO</b>. Trzymaj kostkę nieruchomo i wykonaj dokładnie te ruchy:<br><br><div class='move-list'><ul><li>1. Obróć GÓRNĄ ścianę w prawo (zgodnie z zegarem)</li><li>2. Obróć PRAWĄ ścianę do góry (w stronę sufitu)</li><li>3. Obróć GÓRNĄ ścianę w lewo</li><li>4. Obróć PRAWĄ ścianę w dół</li><li>5. Obróć GÓRNĄ ścianę w lewo</li><li>6. Obróć PRZEDNIĄ ścianę w lewo</li><li>7. Obróć GÓRNĄ ścianę w prawo</li><li>8. Obróć PRZEDNIĄ ścianę w prawo</li></ul></div>",
+                highlights: ['top-1'],
                 showFlip: false
             },
             {
-                title: "Krok 3: Wyciągnij złe klocki",
-                desc: "Czasem zdarza się, że zły klocek utknął w środkowej warstwie. Wtedy musimy go 'wyciągnąć' na górę. Ustaw ten zły klocek z przodu (po prawej) i wykonaj ten sam algorytm: <span class='highlight-text'>U R U' R' U' F' U F</span>.",
-                highlights: ['front-5'], // Przykład złego klocka
+                title: "Krok 3: Wstaw krawędź do środka (w lewo)",
+                desc: "Jeśli klocek, który znalazłeś, musi iść w <b>LEWO</b>, wykonaj te ruchy:<br><br><div class='move-list'><ul><li>1. Obróć GÓRNĄ ścianę w lewo</li><li>2. Obróć LEWĄ ścianę do góry</li><li>3. Obróć GÓRNĄ ścianę w prawo</li><li>4. Obróć LEWĄ ścianę w dół</li><li>5. Obróć GÓRNĄ ścianę w prawo</li><li>6. Obróć PRZEDNIĄ ścianę w prawo</li><li>7. Obróć GÓRNĄ ścianę w lewo</li><li>8. Obróć PRZEDNIĄ ścianę w lewo</li></ul></div>",
+                highlights: [],
                 showFlip: false
             },
             {
-                title: "Krok 4: Powtarzaj",
-                desc: "Powtarzaj kroki 1-3 dla wszystkich 4 krawędzi. Gdy środek (druga warstwa) będzie ułożony, przejdziemy do układania żółtego krzyża na górze!",
+                title: "Krok 4: Wyciągnij złe klocki",
+                desc: "Jeśli w środkowej warstwie masz zły klocek (np. tam gdzie nie pasuje), musisz go wyciągnąć. Ustaw ten zły klocek z przodu po prawej stronie i wykonaj ruchy z <b>Kroku 2</b>. Wyrzuci to zły klocek na górę, a na jego miejsce wejdzie dobry!",
+                highlights: ['front-5', 'right-3'],
+                showFlip: false
+            },
+            {
+                title: "Krok 5: Powtarzaj",
+                desc: "Powtarzaj kroki 1-4 dla wszystkich 4 krawędzi. Gdy środek (druga warstwa) będzie ułożony, przejdziemy do układania żółtego krzyża na górze!",
                 highlights: [],
                 showFlip: false
             }
@@ -254,15 +265,12 @@
             const step = steps[currentStep];
             document.getElementById('step-description').innerHTML = `<b>${step.title}</b><br><br>${step.desc}`;
             
-            // Reset podświetleń
             document.querySelectorAll('.sticker').forEach(s => s.classList.remove('highlight'));
-            // Dodaj nowe
             step.highlights.forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('highlight');
             });
 
-            // Zarządzanie przyciskami
             document.getElementById('btn-prev').disabled = (currentStep === 0);
             document.getElementById('btn-next').disabled = (currentStep === steps.length - 1);
             
@@ -273,7 +281,6 @@
                 flipBtn.style.display = 'none';
             }
 
-            // Zmiana tekstu na pierwszym przycisku
             if (currentStep === 0) {
                 document.getElementById('btn-next').innerText = "Zaczynamy!";
             } else {
@@ -297,7 +304,6 @@
 
         function flipCube() {
             if (!isFlipped) {
-                // Obracamy o 180 stopni w osi X, aby biała ściana była na dole
                 currentRotationX += 180;
                 isFlipped = true;
                 document.getElementById('btn-flip').innerText = "Przywróć widok (Biała na górę)";
