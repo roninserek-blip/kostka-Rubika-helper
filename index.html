@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Pełna Mapa</title>
+    <title>Kostka Rubika - Kompletna Mapa</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -81,7 +81,7 @@
 </head>
 <body>
 
-    <h1>Pełna Mapa Twojej Kostki</h1>
+    <h1>Kompletna Mapa Twojej Kostki</h1>
     
     <div class="info-box">
         <p id="step-description">Kliknij "Następny krok", aby zobaczyć instrukcję.</p>
@@ -103,8 +103,8 @@
             front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód (Pomarańczowy środek)
             right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Prawa (Zielony środek)
             back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Tył (Czerwony środek)
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // LEWA - Z TWOJEGO NAJNOWSZEGO ZDJĘCIA!
-            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Dół (Niebieski środek)
+            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // Lewa (Niebieski środek)
+            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  // DÓŁ Z TWOJEGO NAJNOWSZEGO ZDJĘCIA
         };
 
         const faceNames = ['top', 'left', 'front', 'right', 'back', 'bottom'];
@@ -129,15 +129,19 @@
 
         const steps = [
             {
-                desc: "Zaktualizowano lewą ścianę! Mamy teraz <b>kompletną mapę Twojej kostki</b>. Widzimy na niej, że górna warstwa (Biała) jest w 100% ułożona.",
-                highlight: ['top-0','top-1','top-2','top-3','top-4','top-5','top-6','top-7','top-8']
+                desc: "Mamy komplet! Twoja biała ściana (góra) jest ułożona. Twoja żółta ściana (dół) ma już 5 na 9 klocków na miejscu. Zostało nam ułożenie <b>środkowej warstwy</b>.",
+                highlight: ['top-4', 'bottom-4']
             },
             {
-                desc: "Naszym celem jest ułożenie środkowej warstwy. Zauważ, że na przedniej ścianie masz już pomarańczowy klocek na środku, ale klocki obok niego są pomieszane. Musimy je wyciągnąć na górę.",
+                desc: "Aby ułożyć środek, musimy wyciągnąć z niego złe klocki. Spójrz na <b>przód (pomarańczowy środek)</b>. Ma on po bokach zielony i czerwony klocek, które tam nie pasują. Musimy je wyrzucić na górę.",
                 highlight: ['front-3', 'front-5']
             },
             {
-                desc: "Gdybyśmy trzymali kostkę białą ścianą do dołu, to lewa ściana byłaby z prawej, a prawa z lewej. Pamiętaj o tym, bo algorytmy (np. U R U' R') zawsze odnoszą się do tego, co aktualnie widzisz przed sobą!",
+                desc: "Złap fizyczną kostkę tak, aby <b>Pomarańczowy środek był z przodu</b>, a Biała ściana na górze. Teraz obróć całą kostkę do góry nogami (Biała na dół). Nowym przodem będzie ta ściana z żółtym środkiem (który teraz jest na górze).",
+                highlight: []
+            },
+            {
+                desc: "Skoro żółty środek jest teraz na górze, szukamy na nim krawędzi bez żółtego koloru. Jeśli ich nie ma, musimy wyciągnąć krawędź ze środka. Wykonaj ten algorytm dla złej krawędzi po prawej stronie przodu: <b>U R U' R' U' F' U F</b>. To wyrzuci zły klocek na górę!",
                 highlight: []
             }
         ];
