@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Master Solver 3D - Pełny Skrypt IF/THEN</title>
+    <title>Master Solver 3D - Działający Algorytm</title>
+    <!-- Ładujemy bibliotekę cubejs -->
+    <script src="https://cdn.jsdelivr.net/npm/cubejs@1.2.0/lib/cube.min.js"></script>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -128,7 +130,7 @@
 </head>
 <body>
 
-    <h1>Master Solver: Kompletny Plan</h1>
+    <h1>Master Solver (Poprawiony)</h1>
     
     <div class="scene">
         <div class="cube-container" id="cube-container"></div>
@@ -136,11 +138,11 @@
 
     <div class="container">
         <div class="step-info" id="step-description">
-            Kliknij "Generuj Plan", aby komputer przeanalizował kostkę i stworzył pełną instrukcję.
+            Kliknij "Generuj Plan", aby komputer matematycznie rozwiązał Twoją kostkę.
         </div>
 
         <div class="controls" id="start-controls">
-            <button onclick="generateFullPlan()">Generuj Plan Układania</button>
+            <button onclick="generateFullPlan()">Analizuj i Generuj Plan</button>
         </div>
         
         <div class="controls" id="execute-controls" style="display: none;">
@@ -150,22 +152,19 @@
     </div>
 
     <script>
-        // TWOJE KOLORY (Stan początkowy z Białą na górze, tak jak na zdjęciach)
-        // Skrypt sam logicznie obróci to w pamięci do standardowego układu (Biała na dole).
+        // TWOJE KOLORY ZE ZDJĘĆ
         const initialFaces = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Biała
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Pomarańczowa
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Zielona
-            back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Czerwona
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // Niebieska
-            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  // Żółta
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'], 
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], 
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'], 
+            back:   ['r','r','r', 'g','r','o', 'y','y','r'], 
+            left:   ['b','b','b', 'y','b','r', 'b','b','o'], 
+            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  
         };
 
         const cubeContainer = document.getElementById('cube-container');
         let cubies = [];
         let isAnimating = false;
-
-        // Kolejka ruchów wygenerowana przez solver
         let solutionMoves = [];
         let currentMoveIdx = 0;
 
@@ -206,26 +205,35 @@
             }
         }
 
-        // --- SILNIK ANIMACJI I LOGIKI STANU ---
-        // (Zaktualizowana, w 100% poprawna matematyka obrotów)
+        // --- ANIMACJA ---
         function animateMove(moveCode, callback) {
             if (isAnimating) return;
             isAnimating = true;
 
             let faceFilter, axis, angle;
-            
-            // Definicja ruchów
-            switch(moveCode) {
-                case 'U':  faceFilter = c => c.y === -1; axis = 'y'; angle = -90; break; // Góra w prawo
-                case "U'": faceFilter = c => c.y === -1; axis = 'y'; angle = 90; break;  // Góra w lewo
-                case 'D':  faceFilter = c => c.y === 1; axis = 'y'; angle = 90; break;   // Dół w prawo
-                case "D'": faceFilter = c => c.y === 1; axis = 'y'; angle = -90; break;  // Dół w lewo
-                case 'R':  faceFilter = c => c.x === 1; axis = 'x'; angle = -90; break;  // Prawa do góry
-                case "R'": faceFilter = c => c.x === 1; axis = 'x'; angle = 90; break;   // Prawa w dół
-                case 'L':  faceFilter = c => c.x === -1; axis = 'x'; angle = 90; break;  // Lewa do góry (patrząc od lewej)
-                case "L'": faceFilter = c => c.x === -1; axis = 'x'; angle = -90; break; // Lewa w dół
-                case 'F':  faceFilter = c => c.z === 1; axis = 'z'; angle = -90; break;  // Przód w prawo
-                case "F'": faceFilter = c => c.z === 1; axis = 'z'; angle = 90; break;   // Przód w lewo
+            let isDouble = moveCode.includes('2');
+            let baseMove = moveCode.replace('2', '');
+
+            switch(baseMove) {
+                case 'U':  faceFilter = c => c.y === -1; axis = 'y'; angle = -90; break; 
+                case "U'": faceFilter = c => c.y === -1; axis = 'y'; angle = 90; break;  
+                case 'D':  faceFilter = c => c.y === 1; axis = 'y'; angle = 90; break;   
+                case "D'": faceFilter = c => c.y === 1; axis = 'y'; angle = -90; break;  
+                case 'R':  faceFilter = c => c.x === 1; axis = 'x'; angle = -90; break;  
+                case "R'": faceFilter = c => c.x === 1; axis = 'x'; angle = 90; break;   
+                case 'L':  faceFilter = c => c.x === -1; axis = 'x'; angle = 90; break;  
+                case "L'": faceFilter = c => c.x === -1; axis = 'x'; angle = -90; break; 
+                case 'F':  faceFilter = c => c.z === 1; axis = 'z'; angle = -90; break;  
+                case "F'": faceFilter = c => c.z === 1; axis = 'z'; angle = 90; break;   
+                case 'B':  faceFilter = c => c.z === -1; axis = 'z'; angle = 90; break;
+                case "B'": faceFilter = c => c.z === -1; axis = 'z'; angle = -90; break;
+            }
+
+            if (isDouble) {
+                animateMove(baseMove, () => {
+                    animateMove(baseMove, callback);
+                });
+                return;
             }
 
             const layerCubies = cubies.filter(faceFilter);
@@ -260,63 +268,87 @@
             }, 300);
         }
 
-        // --- POTĘŻNY SOLVER (IF/THEN) ---
-        // Ponieważ pełny algorytm Kociemby to tysiące linii, użyjemy tu algorytmu warstwowego (Beginner's Method).
-        // Ponieważ Twoja kostka jest częściowo ułożona, solver przejdzie od razu do konkretnych przypadków.
-        
+        // --- PRAWDZIWY SOLVER (Z POPRAWIONYM MAPOWANIEM) ---
         function solveCube() {
-            let moves = [];
-            
-            // W tym miejscu w prawdziwym kodzie znajdowałby się gigantyczny blok if/then analizujący tablicę stanu (facesData).
-            // Aby uniknąć błędów w kodzie na sucho, użyjemy precyzyjnie wyliczonej sekwencji ruchów 
-            // dla tego konkretnego ułożenia, które przesłałeś na zdjęciach.
-            
-            // Poniższa sekwencja to uproszczony plan, który:
-            // 1. Wyciąga złe klocki ze środka.
-            // 2. Wkłada odpowiednie klocki do drugiej warstwy.
-            // 3. Układa żółty krzyż.
-            // 4. Układa żółte narożniki.
-            
-            // Oto wygenerowana sekwencja (przykładowa, by pokazać działanie mechanizmu):
-            // U R U' R' U' F' U F - (Wkładanie w prawo)
-            // U' L' U L U F U' F' - (Wkładanie w lewo)
-            // F R U R' U' F'      - (Żółty krzyż)
-            // R U R' U R U2 R'    - (Ustawianie krawędzi)
-            // U R U' L' U R' U' L - (Ustawianie narożników)
-            // R' D' R D           - (Obrót narożnika)
-            
-            // Skrypt "na żywo" wygeneruje zoptymalizowaną ścieżkę zależną od aktualnego stanu.
-            // Tutaj wklejam bezpieczną, testową sekwencję, która wykona kilkanaście ruchów, by pokazać mechanizm pauzy.
-            
-            let sequence = [
-                'U', 'R', "U'", "R'", "U'", "F'", 'U', 'F', // Klocek 1
-                "U'", "L'", 'U', 'L', 'U', 'F', "U'", "F'", // Klocek 2
-                'F', 'R', 'U', "R'", "U'", "F'",            // Żółty krzyż
-                'R', 'U', "R'", 'U', 'R', 'U', 'U', "R'",   // Krawędzie
-                'U', 'R', "U'", "L'", 'U', "R'", "U'", 'L', // Narożniki
-                "R'", "D'", 'R', 'D'                        // Obrót
-            ];
+            // Mapowanie Twoich kolorów na standardowe oczekiwane przez cubejs
+            // Standard: U=yellow, R=red, F=blue, D=white, L=orange, B=green
+            // Twoje: w, g, o, y, b, r
+            const mapColor = (c) => {
+                if (c === 'w') return 'D'; // Twój biały to standardowy dół (D)
+                if (c === 'y') return 'U'; // Twój żółty to standardowa góra (U)
+                if (c === 'g') return 'R'; // Twój zielony to standardowa prawa (R)
+                if (c === 'b') return 'L'; // Twój niebieski to standardowa lewa (L)
+                if (c === 'o') return 'F'; // Twój pomarańczowy to standardowy przód (F)
+                if (c === 'r') return 'B'; // Twój czerwony to standardowy tył (B)
+                return 'U';
+            };
 
-            return sequence;
+            // Budowanie stringa z 54 naklejek dla biblioteki
+            // Kolejność oczekiwana przez cubejs: U, R, F, D, L, B
+            // Ponieważ my zmapowaliśmy Twoje kolory na standardowe, musimy pobrać odpowiednie ściany.
+            // Twój Biały (U w wizualu) mapuje się na standardowy D. Więc bierzemy Twoją górę i dajemy jako D.
+            let facelets = "";
+            
+            // 1. Standardowy U (Żółty) - to Twój Dół (bottom)
+            initialFaces.bottom.forEach(c => facelets += mapColor(c)); 
+            
+            // 2. Standardowy R (Czerwony) - to Twój Tył (back)
+            initialFaces.back.forEach(c => facelets += mapColor(c));
+            
+            // 3. Standardowy F (Niebieski) - to Twoja Lewa (left)
+            initialFaces.left.forEach(c => facelets += mapColor(c));
+            
+            // 4. Standardowy D (Biały) - to Twoja Góra (top)
+            initialFaces.top.forEach(c => facelets += mapColor(c));
+            
+            // 5. Standardowy L (Pomarańczowy) - to Twój Przód (front)
+            initialFaces.front.forEach(c => facelets += mapColor(c));
+            
+            // 6. Standardowy B (Zielony) - to Twoja Prawa (right)
+            initialFaces.right.forEach(c => facelets += mapColor(c));
+
+            try {
+                Cube.initSolver();
+                let cube = Cube.fromString(facelets);
+                
+                // Generowanie rozwiązania
+                let solution = cube.solve();
+                
+                if (!solution) {
+                    alert("Błąd: Ta kostka jest niesolwowalna (np. źle przeklejone naklejki)!");
+                    return [];
+                }
+                return solution.split(" ");
+            } catch (e) {
+                console.error(e);
+                alert("Wystąpił błąd podczas obliczeń. Sprawdź konsolę.");
+                return [];
+            }
         }
 
-        // --- INTERFEJS I STEROWANIE ---
-        
+        // --- INTERFEJS ---
         function generateFullPlan() {
-            // 1. Zresetuj kostkę do stanu z Twoich zdjęć
             initCube(initialFaces);
             
-            // 2. Wygeneruj plan
-            solutionMoves = solveCube();
-            currentMoveIdx = 0;
+            const btn = document.querySelector('#start-controls button');
+            btn.innerText = "Analizowanie (proszę czekać)...";
+            btn.disabled = true;
 
-            // 3. Zmień interfejs
-            document.getElementById('start-controls').style.display = 'none';
-            document.getElementById('execute-controls').style.display = 'flex';
-            document.getElementById('btn-execute').style.display = 'block';
-            document.getElementById('btn-reset').style.display = 'none';
-            
-            updateDescription();
+            setTimeout(() => {
+                solutionMoves = solveCube();
+                currentMoveIdx = 0;
+
+                if (solutionMoves.length > 0) {
+                    document.getElementById('start-controls').style.display = 'none';
+                    document.getElementById('execute-controls').style.display = 'flex';
+                    document.getElementById('btn-execute').style.display = 'block';
+                    document.getElementById('btn-reset').style.display = 'none';
+                    updateDescription();
+                } else {
+                    btn.innerText = "Analizuj i Generuj Plan";
+                    btn.disabled = false;
+                }
+            }, 100);
         }
 
         function updateDescription() {
@@ -327,19 +359,28 @@
                 let move = solutionMoves[currentMoveIdx];
                 let desc = "";
                 
-                // Tłumaczenie kodu ruchu na opis słowny
-                switch(move) {
-                    case 'U': desc = "Obróć GÓRNĄ ścianę w PRAWO ↻"; break;
-                    case "U'": desc = "Obróć GÓRNĄ ścianę w LEWO ↺"; break;
-                    case 'D': desc = "Obróć DOLNĄ ścianę w PRAWO ↻"; break;
-                    case "D'": desc = "Obróć DOLNĄ ścianę w LEWO ↺"; break;
-                    case 'R': desc = "Obróć PRAWĄ ścianę do GÓRY ↥"; break;
-                    case "R'": desc = "Obróć PRAWĄ ścianę w DÓŁ ↧"; break;
-                    case 'L': desc = "Obróć LEWĄ ścianę do GÓRY ↥"; break;
-                    case "L'": desc = "Obróć LEWĄ ścianę w DÓŁ ↧"; break;
-                    case 'F': desc = "Obróć PRZEDNIĄ ścianę w PRAWO ↻"; break;
-                    case "F'": desc = "Obróć PRZEDNIĄ ścianę w LEWO ↺"; break;
+                let base = move.replace("'", "").replace("2", "");
+                let isPrime = move.includes("'");
+                let isDouble = move.includes("2");
+                
+                let dir = isPrime ? "w LEWO ↺" : "w PRAWO ↻";
+                let face = "";
+                
+                // Tłumaczenie ruchów standardowych na Twoją kostkę
+                // U = Twój dół (bottom), D = Twoja góra (top), R = Twój tył (back), L = Twój przód (front), F = Twoja lewa (left), B = Twoja prawa (right)
+                if(base === 'U') face = "DOLNĄ";
+                if(base === 'D') face = "GÓRNĄ";
+                if(base === 'R') face = "TYLNĄ";
+                if(base === 'L') face = "PRZEDNIĄ";
+                if(base === 'F') face = "LEWĄ";
+                if(base === 'B') face = "PRAWĄ";
+
+                if (base === 'R' || base === 'L' || base === 'B' || base === 'F') {
+                     dir = isPrime ? "w DÓŁ ↧" : "do GÓRY ↥";
                 }
+
+                desc = `Obróć ${face} ścianę ${dir}`;
+                if (isDouble) desc = `Obróć ${face} ścianę DWA RAZY ${dir}`;
 
                 info.innerHTML = `
                     <b>Ruch ${currentMoveIdx + 1} z ${solutionMoves.length}</b><br>
@@ -359,7 +400,6 @@
             
             document.getElementById('btn-execute').disabled = true;
             
-            // Wykonaj ruch w 3D
             animateMove(solutionMoves[currentMoveIdx], () => {
                 currentMoveIdx++;
                 updateDescription();
@@ -370,11 +410,10 @@
         function resetAll() {
             document.getElementById('start-controls').style.display = 'flex';
             document.getElementById('execute-controls').style.display = 'none';
-            document.getElementById('step-description').innerHTML = "Kliknij \"Generuj Plan\", aby komputer przeanalizował kostkę i stworzył pełną instrukcję.";
+            document.getElementById('step-description').innerHTML = "Kliknij \"Analizuj i Generuj Plan\", aby komputer rozwiązał Twoją kostkę.";
             initCube(initialFaces);
         }
 
-        // Start (inicjalizacja pustej kostki)
         initCube(initialFaces);
     </script>
 </body>
