@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Aktualizacja Przedniej Ściany</title>
+    <title>Kostka Rubika - Prawa Ściana (Aktualizacja)</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -44,6 +44,7 @@
             width: 100%;
             height: 100%;
             border-radius: 2px;
+            transition: all 0.3s;
         }
 
         /* Pozycje ścian na siatce */
@@ -54,7 +55,7 @@
         .back   { grid-column: 4; grid-row: 2; }
         .bottom { grid-column: 2; grid-row: 3; }
 
-        /* Kolory z Twoich zdjęć */
+        /* Kolory */
         .w { background-color: #f2f2f2; } /* Biały */
         .y { background-color: #ffd500; } /* Żółty */
         .r { background-color: #c41e3a; } /* Czerwony */
@@ -76,15 +77,13 @@
             max-width: 600px;
             box-sizing: border-box;
         }
-        .alert { color: #ff5800; font-weight: bold; font-size: 16px;}
     </style>
 </head>
 <body>
 
-    <h1>Mapa Twojej Kostki (Nowe Zdjęcie Przodu)</h1>
+    <h1>Mapa Kostki - Prawa Ściana</h1>
     
     <div class="info-box">
-        <p class="alert">⚠️ Przypomnienie: Na zdjęciu dołu (6) i lewej (5) masz niebieskie środki.</p>
         <p id="step-description">Kliknij "Następny krok", aby zobaczyć instrukcję.</p>
     </div>
 
@@ -98,14 +97,15 @@
     </div>
 
     <script>
-        // ODWZOROWANIE ZE ZDJĘĆ (Zaktualizowany Front!)
+        // ODWZOROWANIE ZE ZDJĘĆ (Zaktualizowana Prawa Ściana z nowego zdjęcia)
         const facesData = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Zdjęcie 1 (Bez zmian)
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // <-- NOWE ZDJĘCIE
-            right:  ['w','w','w', 'b','g','g', 'o','g','r'], // Zdjęcie 3
-            back:   ['w','w','w', 'g','r','o', 'y','y','r'], // Zdjęcie 4
-            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Zdjęcie 5
-            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Zdjęcie 6
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'], 
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Z poprzedniego kroku
+            // Prawa ściana: Górny rząd zielony, środek niebieski-zielony-zielony, dół pomarańczowy-zielony-czerwony
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'], 
+            back:   ['w','w','w', 'g','r','o', 'y','y','r'], // Tymczasowo bez zmian
+            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Tymczasowo bez zmian
+            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  
         };
 
         const faceNames = ['top', 'left', 'front', 'right', 'back', 'bottom'];
@@ -130,15 +130,15 @@
 
         const steps = [
             {
-                desc: "Zaktualizowano! Zgodnie z Twoim nowym zdjęciem, przednia ściana ma teraz <b>trzy pomarańczowe klocki na górze</b>. Pod nimi znajduje się rząd: Zielony, Pomarańczowy, Czerwony. Na samym dole: Zielony, Pomarańczowy, Niebieski.",
-                highlight: ['front-0','front-1','front-2', 'front-3','front-4','front-5', 'front-6','front-7','front-8']
+                desc: "Zaktualizowano prawą ścianę na podstawie Twojego zdjęcia! Widzimy teraz <b>trzy zielone klocki na górze</b>, niebieski po lewej na środku, oraz pomarańczowy po lewej na dole.",
+                highlight: ['right-0','right-1','right-2', 'right-3', 'right-6']
             },
             {
-                desc: "Widzimy, że górna (biała) ściana jest nadal perfekcyjnie ułożona. Niestety, środkowa warstwa na przedniej ścianie (Zielony-Pomarańczowy-Czerwony) nie jest jeszcze ułożona poprawnie.",
-                highlight: ['front-3', 'front-4', 'front-5']
+                desc: "Widzimy, że na tej ścianie mamy już w środku zielony klocek (środek). Aby ułożyć drugą warstwę, musimy zadbać o to, aby środkowe krawędzie pasowały do sąsiednich ścian. Obecnie niebieski klocek po lewej stronie ('right-3') nie pasuje do czerwonego z przodu.",
+                highlight: ['right-3']
             },
             {
-                desc: "Aby kontynuować układanie drugiej warstwy, najlepiej obrócić fizyczną kostkę białą ścianą do dołu. Wtedy łatwiej będzie manewrować klockami środkowymi.",
+                desc: "W następnym kroku prześlemy zdjęcie lewej ściany i tyłu, aby mieć pełny obraz i zacząć układać drugą warstwę algorytmami.",
                 highlight: []
             }
         ];
