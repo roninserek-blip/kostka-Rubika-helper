@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prawdziwy Silnik 3D - Zachowanie Kolorów</title>
+    <title>Płynny Silnik 3D - Pełne Kolory i Proste Strzałki</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -22,7 +22,7 @@
         .scene {
             width: 240px;
             height: 240px;
-            margin: 120px 0; /* Miejsce na duże strzałki */
+            margin: 120px 0; 
             perspective: 1200px;
             position: relative;
         }
@@ -33,7 +33,6 @@
             height: 100%;
             position: relative;
             transform-style: preserve-3d;
-            transition: transform 0.8s ease-in-out;
             transform: rotateX(-20deg) rotateY(-35deg);
         }
 
@@ -45,7 +44,7 @@
             left: 30px;
             top: 30px;
             transform-style: preserve-3d;
-            transition: transform 0.4s ease-in-out;
+            transition: transform 0.4s ease-in-out; /* TUTAJ JEST PŁYNNOŚĆ */
         }
 
         /* Ściany małego klocka */
@@ -53,7 +52,7 @@
             position: absolute;
             width: 60px;
             height: 60px;
-            background: #1a1a1a; /* Kolor plastiku (wewnątrz) */
+            background: #1a1a1a; /* Kolor plastiku */
             border: 2px solid #000;
             border-radius: 6px;
             box-sizing: border-box;
@@ -69,7 +68,7 @@
         .top    { transform: rotateX(90deg) translateZ(30px); }
         .bottom { transform: rotateX(-90deg) translateZ(30px); }
 
-        /* Prawdziwe kolory z Twoich zdjęć */
+        /* Prawdziwe kolory */
         .w { background-color: #f2f2f2; border-color: #ddd; }
         .y { background-color: #ffd500; border-color: #ccaa00; }
         .r { background-color: #c41e3a; border-color: #99162c; }
@@ -94,11 +93,8 @@
         }
         .arrow-svg.show { display: block; }
 
-        /* Strzałka w lewo (pojedyncza) */
         .arr-left-1 { bottom: -70px; left: 20px; width: 200px; height: 40px; }
-        /* Strzałka w lewo (podwójna) */
         .arr-left-2 { bottom: -70px; left: 20px; width: 200px; height: 60px; }
-        /* Strzałki w górę (3 kolumny) */
         .arr-up-3 { bottom: -90px; left: 0; width: 240px; height: 70px; }
 
         /* Panel informacyjny */
@@ -148,14 +144,11 @@
 </head>
 <body>
 
-    <h1>Prawdziwe Kolory 3D</h1>
+    <h1>Płynny Silnik 3D</h1>
     
     <div class="scene">
-        <div class="cube-container" id="cube-container">
-            <!-- Klocki generowane przez JS -->
-        </div>
+        <div class="cube-container" id="cube-container"></div>
         
-        <!-- Warstwa ze strzałkami -->
         <div class="arrow-container">
             <!-- 1. Prosta strzałka w lewo -->
             <svg class="arrow-svg arr-left-1" id="arr-bl-1" viewBox="0 0 200 40">
@@ -198,7 +191,7 @@
     </div>
 
     <script>
-        // TWOJE KOLORY ZE ZDJĘĆ
+        // TWOJE KOLORY
         const facesData = {
             top:    ['w','w','w', 'w','w','w', 'w','w','w'],
             front:  ['o','o','o', 'g','o','r', 'g','o','b'],
@@ -212,7 +205,7 @@
         let cubies = [];
         let isAnimating = false;
 
-        // Generowanie 26 pełnych klocków
+        // Generowanie klocków
         function initCube() {
             for (let x = -1; x <= 1; x++) {
                 for (let y = -1; y <= 1; y++) {
@@ -231,11 +224,9 @@
                             left: x === -1 ? facesData.left[(z+1) + (y+1)*3] : null
                         };
 
-                        const allFaces = ['front', 'back', 'right', 'left', 'top', 'bottom'];
-
-                        allFaces.forEach(faceName => {
+                        ['front', 'back', 'right', 'left', 'top', 'bottom'].forEach(faceName => {
                             const faceEl = document.createElement('div');
-                            const colorClass = colors[faceName] ? colors[faceName] : ''; // Puste = plastik
+                            const colorClass = colors[faceName] ? colors[faceName] : ''; 
                             faceEl.className = `cubie-face ${faceName} ${colorClass}`;
                             cubieEl.appendChild(faceEl);
                         });
@@ -243,73 +234,78 @@
                         cubieEl.style.transform = `translate3d(${x*60}px, ${y*60}px, ${z*60}px)`;
                         cubeContainer.appendChild(cubieEl);
                         
-                        // Zapisujemy stan: pozycję ORAZ orientację (klucz do zachowania kolorów!)
-                        cubies.push({ 
-                            element: cubieEl, 
-                            x: x, y: y, z: z,
-                            orient: "" 
-                        });
+                        cubies.push({ element: cubieEl, x: x, y: y, z: z, orient: "" });
                     }
                 }
             }
         }
 
-        // --- LOGIKA OBRACANIA ---
-
+        // Obrót dolnej warstwy w lewo
         function turnBottomLeft(isDouble) {
             if (isAnimating) return;
             isAnimating = true;
 
             const bottomCubies = cubies.filter(c => c.y === 1);
 
-            // 1. Animacja obrotu (wizualna)
             bottomCubies.forEach(c => {
                 c.element.style.transform = `rotateY(-90deg) translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
             });
 
-            // 2. Po zakończeniu animacji, "wtopienie" nowej pozycji i orientacji
             setTimeout(() => {
                 bottomCubies.forEach(c => {
-                    // Nowe współrzędne
                     const newX = -c.z;
                     const newZ = c.x;
                     c.x = newX;
                     c.z = newZ;
-
-                    // KLUCZOWA POPRAWKA: Aktualizacja orientacji klocka, by nie zgubił kolorów
                     c.orient = `rotateY(-90deg) ${c.orient}`;
 
-                    // Ustawienie nowej pozycji bazowej
                     c.element.style.transition = 'none';
                     c.element.style.transform = `translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
-                    c.element.offsetHeight; // Wymuszenie klatki
+                    c.element.offsetHeight; 
                     c.element.style.transition = 'transform 0.4s ease-in-out';
                 });
 
                 isAnimating = false;
-                if (isDouble) {
-                    setTimeout(() => turnBottomLeft(false), 100);
-                }
+                if (isDouble) setTimeout(() => turnBottomLeft(false), 100);
             }, 400);
         }
 
+        // Obrót CAŁEJ kostki do góry (teraz z użyciem fizycznego ruchu klocków!)
         function rotateCubeUp() {
             if (isAnimating) return;
             isAnimating = true;
 
-            if (cubeContainer.dataset.flipped === 'true') {
-                cubeContainer.style.transform = `rotateX(-20deg) rotateY(-35deg)`;
-                cubeContainer.dataset.flipped = 'false';
-            } else {
-                cubeContainer.style.transform = `rotateX(70deg) rotateY(-35deg)`; 
-                cubeContainer.dataset.flipped = 'true';
-            }
+            // 1. Wizualny obrót WSZYSTKICH klocków o 90 stopni w górę
+            cubies.forEach(c => {
+                c.element.style.transform = `rotateX(90deg) translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
+            });
 
-            setTimeout(() => { isAnimating = false; }, 800);
+            // 2. Po animacji (0.4s) aktualizacja logiki współrzędnych
+            setTimeout(() => {
+                cubies.forEach(c => {
+                    // Nowe współrzędne po obrocie w górę (wokół osi X)
+                    const newX = c.x;
+                    const newY = -c.z;
+                    const newZ = c.y;
+                    
+                    c.x = newX;
+                    c.y = newY;
+                    c.z = newZ;
+
+                    // Zachowanie kolorów (orientacji)
+                    c.orient = `rotateX(90deg) ${c.orient}`;
+
+                    c.element.style.transition = 'none';
+                    c.element.style.transform = `translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
+                    c.element.offsetHeight; 
+                    c.element.style.transition = 'transform 0.4s ease-in-out';
+                });
+
+                isAnimating = false;
+            }, 400);
         }
 
         // --- INTERFEJS ---
-
         const steps = [
             {
                 desc: "Widzisz swoją kostkę w 3D. Biała ściana jest na górze. Aby zacząć, <b>obróć fizyczną kostkę białą ścianą do dołu</b>.",
@@ -324,7 +320,7 @@
                 arrows: 'arr-bl-2', moveType: 'bottom-left-2'
             },
             {
-                desc: "Na koniec chcemy <b>obrócić całą kostkę do góry</b>. Na dole pojawiły się trzy strzałki skierowane do góry.",
+                desc: "Na koniec chcemy <b>obrócić całą kostkę do góry</b> (aby spojrzeć na nią z innej strony). Zauważ płynny ruch całej bryły.",
                 arrows: 'arr-cube-up', moveType: 'cube-up'
             }
         ];
@@ -336,10 +332,7 @@
             document.getElementById('step-description').innerHTML = `<b>Krok ${currentStep} z ${steps.length-1}</b><br><br>${step.desc}`;
             
             document.querySelectorAll('.arrow-svg').forEach(a => a.classList.remove('show'));
-
-            if (step.arrows) {
-                document.getElementById(step.arrows).classList.add('show');
-            }
+            if (step.arrows) document.getElementById(step.arrows).classList.add('show');
 
             document.getElementById('btn-prev').disabled = (currentStep === 0);
             document.getElementById('btn-next').disabled = (currentStep === steps.length - 1);
@@ -348,13 +341,8 @@
             btnPlay.style.display = step.moveType ? 'block' : 'none';
         }
 
-        function nextStep() {
-            if (currentStep < steps.length - 1) { currentStep++; updateStep(); }
-        }
-
-        function prevStep() {
-            if (currentStep > 0) { currentStep--; updateStep(); }
-        }
+        function nextStep() { if (currentStep < steps.length - 1) { currentStep++; updateStep(); } }
+        function prevStep() { if (currentStep > 0) { currentStep--; updateStep(); } }
 
         function executeMove() {
             const step = steps[currentStep];
@@ -363,7 +351,6 @@
             else if (step.moveType === 'cube-up') rotateCubeUp();
         }
 
-        // Start
         initCube();
         updateStep();
     </script>
