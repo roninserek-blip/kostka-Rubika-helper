@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Budowa Mapa</title>
+    <title>Kostka Rubika - Poprawiona Mapa</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -81,7 +81,7 @@
 </head>
 <body>
 
-    <h1>Mapa Kostki - Kolejna Ściana</h1>
+    <h1>Mapa Kostki - Poprawiony Tył</h1>
     
     <div class="info-box">
         <p id="step-description">Kliknij "Następny krok", aby zobaczyć instrukcję.</p>
@@ -97,15 +97,17 @@
     </div>
 
     <script>
-        // ODWZOROWANIE ZE WSZYSTKICH DOTYCHCZASOWYCH ZDJĘĆ
+        // ODWZOROWANIE ZE WSZYSTKICH ZDJĘĆ I POPRAWEK
         const facesData = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Zdjęcie 1
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Zdjęcie 2 (Przód)
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Zdjęcie 3 (Prawa)
-            // TYŁ - z Twojego najnowszego zdjęcia!
-            back:   ['r','r','r', 'g','r','o', 'y','y','r'], 
-            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Czeka na aktualizację
-            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Zdjęcie 6
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Biała Góra
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód (Pomarańczowy środek)
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Prawa (Zielony środek)
+            
+            // TYŁ - POPRAWIONY ZGODNIE Z TWOIM OPISEM
+            back:   ['r','r','r', 'y','r','o', 'y','y','r'], 
+            
+            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Lewa (Niebieski środek - czekamy na ew. korektę)
+            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Dół (Niebieski środek)
         };
 
         const faceNames = ['top', 'left', 'front', 'right', 'back', 'bottom'];
@@ -130,11 +132,11 @@
 
         const steps = [
             {
-                desc: "Zaktualizowano tylną ścianę (prawa strona siatki)! Zgodnie ze zdjęciem mamy tam: Czerwony rząd na górze, środek z Jasnozielonym po lewej i Pomarańczowym po prawej, oraz dół z Żółtymi klockami.",
-                highlight: ['back-0','back-1','back-2', 'back-3', 'back-5', 'back-6', 'back-7']
+                desc: "Poprawione! Ściana po prawej stronie siatki (Tył) ma teraz dokładnie: <b>Żółty, Czerwony, Pomarańczowy</b> w środkowym rzędzie i <b>Żółty, Żółty, Czerwony</b> na dole.",
+                highlight: ['back-3','back-4','back-5', 'back-6','back-7','back-8']
             },
             {
-                desc: "Mamy już wpisane: Górę, Przód, Prawą i Tył. Brakuje nam już tylko zdjęcia <b>Lewej ściany</b> (tej z niebieskim środkiem, widocznej na zdjęciu nr 5 z samego początku).",
+                desc: "Mamy już 5 z 6 ścian wpisanych poprawnie. Ostatnia brakująca to <b>Lewa ściana</b> (ta z niebieskim środkiem). Jeśli masz jej zdjęcie, wrzuć je tutaj. Jeśli nie, możemy spróbować ułożyć kostkę na podstawie tego, co mamy!",
                 highlight: ['left-0','left-1','left-2','left-3','left-4','left-5','left-6','left-7','left-8']
             }
         ];
