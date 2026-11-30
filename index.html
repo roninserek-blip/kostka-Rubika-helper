@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interaktywny Solver 3D - Prosta Instrukcja</title>
+    <title>Interaktywny Solver 3D - Ruchy i Instrukcje</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -25,6 +25,7 @@
             height: 200px;
             margin: 30px 0;
             perspective: 800px;
+            position: relative;
         }
         .cube {
             width: 100%;
@@ -47,29 +48,28 @@
             border-radius: 8px;
             border: 2px solid #222;
             box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+            transition: all 0.3s;
         }
         .sticker {
             width: 100%;
             height: 100%;
             border-radius: 4px;
             box-shadow: inset 0 0 4px rgba(0,0,0,0.5);
-            transition: all 0.3s;
         }
         
-        /* Kolory z Twoich zdjęć */
-        .w { background-color: #f2f2f2; } /* Biały */
-        .y { background-color: #ffd500; } /* Żółty */
-        .r { background-color: #c41e3a; } /* Czerwony */
-        .o { background-color: #ff5800; } /* Pomarańczowy */
-        .b { background-color: #0051ba; } /* Niebieski */
-        .g { background-color: #009e60; } /* Zielony */
+        /* Kolory */
+        .w { background-color: #f2f2f2; }
+        .y { background-color: #ffd500; }
+        .r { background-color: #c41e3a; }
+        .o { background-color: #ff5800; }
+        .b { background-color: #0051ba; }
+        .g { background-color: #009e60; }
         
-        /* Podświetlenie klocków do ruchu */
-        .highlight {
-            box-shadow: 0 0 15px 4px #00ffcc, inset 0 0 5px #fff;
-            transform: scale(1.05);
-            z-index: 10;
-            border: 1px solid #fff;
+        /* Podświetlenie ruchomej ściany */
+        .face.active-move {
+            box-shadow: 0 0 20px 5px #00ffcc, inset 0 0 20px #00ffcc;
+            border-color: #00ffcc;
+            z-index: 20;
         }
 
         /* Pozycjonowanie ścian 3D */
@@ -79,6 +79,30 @@
         .left   { transform: rotateY(-90deg) translateZ(100px); }
         .top    { transform: rotateX(90deg) translateZ(100px); }
         .bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+        /* Nakładka ze strzałką */
+        .arrow-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            pointer-events: none;
+            display: none;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .arrow-overlay.show {
+            display: block;
+            opacity: 1;
+        }
+        .arrow-svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 10px #00ffcc);
+        }
 
         .container {
             background: #1e1e24;
@@ -101,20 +125,13 @@
             border-radius: 8px;
         }
         .highlight-text { color: #fca311; font-weight: bold; }
-        .move-list {
-            background: #111;
-            padding: 10px;
-            border-radius: 6px;
-            margin-top: 10px;
-            border-left: 4px solid #fca311;
-        }
-        .move-list li { margin-bottom: 5px; }
         
         .controls {
             display: flex;
             gap: 10px;
             justify-content: center;
             flex-wrap: wrap;
+            margin-top: 15px;
         }
         button {
             padding: 12px 20px;
@@ -130,15 +147,32 @@
         button:hover { background-color: #ffb733; }
         button:active { transform: scale(0.95); }
         button:disabled { background-color: #555; color: #888; cursor: not-allowed; }
+        
+        /* Animacje strzałek */
+        @keyframes spinRight { 100% { transform: rotate(360deg); } }
+        @keyframes spinLeft { 100% { transform: rotate(-360deg); } }
+        @keyframes spinUp { 100% { transform: rotateX(360deg); } }
+        @keyframes spinDown { 100% { transform: rotateX(-360deg); } }
+        
+        .spin-right { animation: spinRight 1s infinite linear; }
+        .spin-left { animation: spinLeft 1s infinite linear; }
     </style>
 </head>
 <body>
 
-    <h1>Twój Model 3D i Prosta Instrukcja</h1>
-    <p class="subtitle">Obróć kostkę myszką, aby dopasować ją do stanu w rękach.</p>
+    <h1>Model 3D z Animacją Ruchów</h1>
+    <p class="subtitle">Kliknij "Pokaż ruch", aby zobaczyć, którą ścianę i w jakim kierunku obrócić.</p>
     
     <div class="scene">
         <div class="cube" id="cube"></div>
+        <!-- Nakładka ze strzałką -->
+        <div class="arrow-overlay" id="arrow-overlay">
+            <svg class="arrow-svg" viewBox="0 0 100 100">
+                <!-- Domyślna strzałka w prawo (będzie obracana przez CSS) -->
+                <path d="M 20 50 A 30 30 0 1 1 50 80" fill="none" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/>
+                <polygon points="40,85 60,85 50,65" fill="#00ffcc"/>
+            </svg>
+        </div>
     </div>
 
     <div class="container">
@@ -149,19 +183,21 @@
         <div class="controls">
             <button id="btn-prev" onclick="prevStep()" disabled>Wstecz</button>
             <button id="btn-next" onclick="nextStep()">Rozpocznij układanie</button>
-            <button id="btn-flip" onclick="flipCube()" style="background-color: #00ffcc; display: none;">Odwróć kostkę (Biała na dół)</button>
+            <button id="btn-flip" onclick="flipCube()" style="background-color: #00ffcc; display: none;">Odwróć kostkę</button>
+        </div>
+        <div class="controls" style="margin-top: 10px;">
+            <button id="btn-show-move" onclick="showMoveAnimation()" style="background-color: #4CAF50; color: white; display: none; width: 100%;">▶ POKAŻ TEN RUCH NA KOSTCE 3D</button>
         </div>
     </div>
 
     <script>
-        // DOKŁADNE ODWZOROWANIE TWOICH ZDJĘĆ
         const facesData = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Biała Góra
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód (Pomarańczowy)
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Prawa (Zielony)
-            back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Tył (Czerwony)
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // Lewa (Niebieski)
-            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  // Dół (Żółty)
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'],
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'],
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'],
+            back:   ['r','r','r', 'y','r','o', 'y','y','r'],
+            left:   ['b','b','b', 'y','b','r', 'b','b','o'],
+            bottom: ['y','b','y', 'y','y','o', 'y','r','g']
         };
 
         const cubeElement = document.getElementById('cube');
@@ -176,25 +212,23 @@
             faceNames.forEach(face => {
                 const faceDiv = document.createElement('div');
                 faceDiv.className = `face ${face}`;
-                
+                faceDiv.id = `face-${face}`;
                 facesData[face].forEach((color, index) => {
                     const sticker = document.createElement('div');
                     sticker.className = `sticker ${color}`;
-                    sticker.id = `${face}-${index}`;
                     faceDiv.appendChild(sticker);
                 });
                 cubeElement.appendChild(faceDiv);
             });
         }
 
-        // Obsługa myszki i dotyku
+        // Rysowanie kostki 3D
+        renderCube();
+
+        // Obsługa myszki/dotyku
         let isDragging = false;
         let prevPos = { x: 0, y: 0 };
-
-        cubeElement.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            prevPos = { x: e.offsetX, y: e.offsetY };
-        });
+        cubeElement.addEventListener('mousedown', (e) => { isDragging = true; prevPos = { x: e.offsetX, y: e.offsetY }; });
         document.addEventListener('mousemove', (e) => {
             if (isDragging) {
                 currentRotationY += (e.offsetX - prevPos.x) * 0.5;
@@ -205,57 +239,33 @@
         });
         document.addEventListener('mouseup', () => { isDragging = false; });
 
-        cubeElement.addEventListener('touchstart', (e) => {
-            isDragging = true;
-            prevPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        });
-        document.addEventListener('touchmove', (e) => {
-            if (isDragging) {
-                currentRotationY += (e.touches[0].clientX - prevPos.x) * 0.5;
-                currentRotationX -= (e.touches[0].clientY - prevPos.y) * 0.5;
-                cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
-                prevPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            }
-        }, {passive: false});
-        document.addEventListener('touchend', () => { isDragging = false; });
-
-        // KROKI INSTRUKCJI - PROSTYM JĘZYKIEM
+        // Definicja kroków z ruchami
         const steps = [
             {
-                title: "Witaj w instrukcji!",
-                desc: "Widzisz swoją kostkę w 3D. Masz idealnie ułożoną białą ścianę (na górze). Aby ułożyć resztę, musimy <b>odwrócić kostkę białą ścianą do dołu</b>.<br><br>1. Złap swoją fizyczną kostkę i obróć ją.<br>2. Kliknij zielony przycisk 'Odwróć kostkę', aby zobaczyć nową perspektywę.",
-                highlights: [],
-                showFlip: true
+                desc: "Widzisz swoją kostkę. Biała ściana jest na górze. Aby zacząć, <b>odwróć fizyczną kostkę białą ścianą do dołu</b>. Kliknij zielony przycisk poniżej, aby zobaczyć, jak to wygląda w 3D.",
+                showFlip: true,
+                moveData: null
             },
             {
-                title: "Krok 1: Znajdź krawędź",
-                desc: "Teraz na górze masz żółty środek. Patrzymy na górną warstwę i szukamy klocka krawędziowego (dwukolorowego), który <b>NIE MA koloru żółtego</b>.<br><br>Na Twojej kostce widać np. krawędź <b>Niebiesko-Czerwoną</b>. Obracaj górną warstwą (tą z żółtym środkiem), aż niebieski kolor zrówna się z niebieskim środkiem na boku.",
-                highlights: ['top-1', 'back-1'],
-                showFlip: false
+                desc: "Na górze masz teraz środek innego koloru. Znajdź krawędź (klocek z 2 kolorami), która nie ma koloru z górnego środka. Obracaj górną warstwą, aż boczny kolor klocka zrówna się ze środkiem na ścianie.",
+                showFlip: false,
+                moveData: null
             },
             {
-                title: "Krok 2: Wstaw krawędź do środka (w prawo)",
-                desc: "Załóżmy, że ustawiłeś klocek przodem do siebie i jego górny kolor (np. czerwony) wskazuje, że musi iść w <b>PRAWO</b>. Trzymaj kostkę nieruchomo i wykonaj dokładnie te ruchy:<br><br><div class='move-list'><ul><li>1. Obróć GÓRNĄ ścianę w prawo (zgodnie z zegarem)</li><li>2. Obróć PRAWĄ ścianę do góry (w stronę sufitu)</li><li>3. Obróć GÓRNĄ ścianę w lewo</li><li>4. Obróć PRAWĄ ścianę w dół</li><li>5. Obróć GÓRNĄ ścianę w lewo</li><li>6. Obróć PRZEDNIĄ ścianę w lewo</li><li>7. Obróć GÓRNĄ ścianę w prawo</li><li>8. Obróć PRZEDNIĄ ścianę w prawo</li></ul></div>",
-                highlights: ['top-1'],
-                showFlip: false
+                desc: "Ustaw kostkę tak, aby klocek był z przodu. Jeśli musi iść w <b>PRAWO</b>, wykonaj te ruchy (możesz kliknąć 'Pokaż ruch', aby zobaczyć animację):",
+                showFlip: false,
+                // Sekwencja ruchów do animacji: 'top-right', 'right-up', 'top-left', 'right-down', 'top-left', 'front-left', 'top-right', 'front-right'
+                moveData: { face: 'top', dir: 'right', label: "Przekręć GÓRNĄ ścianę w PRAWO" } 
             },
             {
-                title: "Krok 3: Wstaw krawędź do środka (w lewo)",
-                desc: "Jeśli klocek, który znalazłeś, musi iść w <b>LEWO</b>, wykonaj te ruchy:<br><br><div class='move-list'><ul><li>1. Obróć GÓRNĄ ścianę w lewo</li><li>2. Obróć LEWĄ ścianę do góry</li><li>3. Obróć GÓRNĄ ścianę w prawo</li><li>4. Obróć LEWĄ ścianę w dół</li><li>5. Obróć GÓRNĄ ścianę w prawo</li><li>6. Obróć PRZEDNIĄ ścianę w prawo</li><li>7. Obróć GÓRNĄ ścianę w lewo</li><li>8. Obróć PRZEDNIĄ ścianę w lewo</li></ul></div>",
-                highlights: [],
-                showFlip: false
+                desc: "Jeśli klocek musi iść w <b>LEWO</b>, wykonaj te ruchy:",
+                showFlip: false,
+                moveData: { face: 'top', dir: 'left', label: "Przekręć GÓRNĄ ścianę w LEWO" }
             },
             {
-                title: "Krok 4: Wyciągnij złe klocki",
-                desc: "Jeśli w środkowej warstwie masz zły klocek (np. tam gdzie nie pasuje), musisz go wyciągnąć. Ustaw ten zły klocek z przodu po prawej stronie i wykonaj ruchy z <b>Kroku 2</b>. Wyrzuci to zły klocek na górę, a na jego miejsce wejdzie dobry!",
-                highlights: ['front-5', 'right-3'],
-                showFlip: false
-            },
-            {
-                title: "Krok 5: Powtarzaj",
-                desc: "Powtarzaj kroki 1-4 dla wszystkich 4 krawędzi. Gdy środek (druga warstwa) będzie ułożony, przejdziemy do układania żółtego krzyża na górze!",
-                highlights: [],
-                showFlip: false
+                desc: "Jeśli w środkowej warstwie utknął zły klocek, ustaw go z przodu i wykonaj ruch z Kroku 3 (w prawo). Wyrzuci to zły klocek na górę.",
+                showFlip: false,
+                moveData: { face: 'right', dir: 'up', label: "Przekręć PRAWĄ ścianę do GÓRY" }
             }
         ];
 
@@ -263,29 +273,26 @@
 
         function updateStep() {
             const step = steps[currentStep];
-            document.getElementById('step-description').innerHTML = `<b>${step.title}</b><br><br>${step.desc}`;
+            document.getElementById('step-description').innerHTML = `<b>Krok ${currentStep} z ${steps.length-1}</b><br><br>${step.desc}`;
             
-            document.querySelectorAll('.sticker').forEach(s => s.classList.remove('highlight'));
-            step.highlights.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.classList.add('highlight');
-            });
-
+            // Reset podświetleń i strzałek
+            document.querySelectorAll('.face').forEach(f => f.classList.remove('active-move'));
+            document.getElementById('arrow-overlay').classList.remove('show');
+            
             document.getElementById('btn-prev').disabled = (currentStep === 0);
             document.getElementById('btn-next').disabled = (currentStep === steps.length - 1);
+            document.getElementById('btn-flip').style.display = step.showFlip ? 'block' : 'none';
             
-            const flipBtn = document.getElementById('btn-flip');
-            if (step.showFlip) {
-                flipBtn.style.display = 'block';
+            // Przycisk pokazywania ruchu
+            const btnMove = document.getElementById('btn-show-move');
+            if (step.moveData) {
+                btnMove.style.display = 'block';
+                btnMove.innerText = `▶ POKAŻ RUCH: ${step.moveData.label}`;
             } else {
-                flipBtn.style.display = 'none';
+                btnMove.style.display = 'none';
             }
 
-            if (currentStep === 0) {
-                document.getElementById('btn-next').innerText = "Zaczynamy!";
-            } else {
-                document.getElementById('btn-next').innerText = "Następny krok";
-            }
+            document.getElementById('btn-next').innerText = currentStep === 0 ? "Zaczynamy!" : "Następny krok";
         }
 
         function nextStep() {
@@ -306,16 +313,63 @@
             if (!isFlipped) {
                 currentRotationX += 180;
                 isFlipped = true;
-                document.getElementById('btn-flip').innerText = "Przywróć widok (Biała na górę)";
             } else {
                 currentRotationX -= 180;
                 isFlipped = false;
-                document.getElementById('btn-flip').innerText = "Odwróć kostkę (Biała na dół)";
             }
             cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
         }
 
-        renderCube();
+        // Funkcja animująca ruch
+        function showMoveAnimation() {
+            const step = steps[currentStep];
+            if (!step.moveData) return;
+
+            // 1. Obróć całą kostkę, aby pokazać odpowiednią ścianę
+            if (step.moveData.face === 'top') {
+                currentRotationX = -60; // Pochyl do przodu, by widzieć górę
+                currentRotationY = 0;
+            } else if (step.moveData.face === 'right') {
+                currentRotationX = 0;
+                currentRotationY = -90; // Obróć w lewo, by widzieć prawą ścianę
+            } else if (step.moveData.face === 'front') {
+                currentRotationX = 0;
+                currentRotationY = 0;
+            }
+
+            cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
+
+            // 2. Podświetl ścianę
+            const activeFace = document.getElementById(`face-${step.moveData.face}`);
+            if (activeFace) activeFace.classList.add('active-move');
+
+            // 3. Pokaż strzałkę
+            const overlay = document.getElementById('arrow-overlay');
+            const svg = overlay.querySelector('svg');
+            
+            // Reset animacji
+            svg.style.animation = 'none';
+            svg.offsetHeight; // trigger reflow
+            
+            if (step.moveData.dir === 'right') {
+                svg.style.animation = 'spinRight 1s infinite linear';
+                svg.style.transform = 'rotate(0deg)';
+            } else if (step.moveData.dir === 'left') {
+                svg.style.animation = 'spinLeft 1s infinite linear';
+                svg.style.transform = 'rotate(0deg)';
+            } else if (step.moveData.dir === 'up') {
+                svg.style.animation = 'spinRight 1s infinite linear'; // Uproszczenie dla prawej ściany
+            }
+
+            overlay.classList.add('show');
+
+            // 4. Ukryj po 3 sekundach
+            setTimeout(() => {
+                overlay.classList.remove('show');
+                if (activeFace) activeFace.classList.remove('active-move');
+            }, 3000);
+        }
+
         updateStep();
     </script>
 </body>
