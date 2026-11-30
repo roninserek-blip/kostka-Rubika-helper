@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Poprawiona Mapa</title>
+    <title>Kostka Rubika - Pełna Mapa</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -81,7 +81,7 @@
 </head>
 <body>
 
-    <h1>Mapa Kostki - Poprawiony Tył</h1>
+    <h1>Pełna Mapa Twojej Kostki</h1>
     
     <div class="info-box">
         <p id="step-description">Kliknij "Następny krok", aby zobaczyć instrukcję.</p>
@@ -97,16 +97,13 @@
     </div>
 
     <script>
-        // ODWZOROWANIE ZE WSZYSTKICH ZDJĘĆ I POPRAWEK
+        // KOMPLETNA MAPA KOSTKI (Wszystkie 6 ścian!)
         const facesData = {
             top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Biała Góra
             front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód (Pomarańczowy środek)
             right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Prawa (Zielony środek)
-            
-            // TYŁ - POPRAWIONY ZGODNIE Z TWOIM OPISEM
-            back:   ['r','r','r', 'y','r','o', 'y','y','r'], 
-            
-            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Lewa (Niebieski środek - czekamy na ew. korektę)
+            back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Tył (Czerwony środek)
+            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // LEWA - Z TWOJEGO NAJNOWSZEGO ZDJĘCIA!
             bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Dół (Niebieski środek)
         };
 
@@ -132,12 +129,16 @@
 
         const steps = [
             {
-                desc: "Poprawione! Ściana po prawej stronie siatki (Tył) ma teraz dokładnie: <b>Żółty, Czerwony, Pomarańczowy</b> w środkowym rzędzie i <b>Żółty, Żółty, Czerwony</b> na dole.",
-                highlight: ['back-3','back-4','back-5', 'back-6','back-7','back-8']
+                desc: "Zaktualizowano lewą ścianę! Mamy teraz <b>kompletną mapę Twojej kostki</b>. Widzimy na niej, że górna warstwa (Biała) jest w 100% ułożona.",
+                highlight: ['top-0','top-1','top-2','top-3','top-4','top-5','top-6','top-7','top-8']
             },
             {
-                desc: "Mamy już 5 z 6 ścian wpisanych poprawnie. Ostatnia brakująca to <b>Lewa ściana</b> (ta z niebieskim środkiem). Jeśli masz jej zdjęcie, wrzuć je tutaj. Jeśli nie, możemy spróbować ułożyć kostkę na podstawie tego, co mamy!",
-                highlight: ['left-0','left-1','left-2','left-3','left-4','left-5','left-6','left-7','left-8']
+                desc: "Naszym celem jest ułożenie środkowej warstwy. Zauważ, że na przedniej ścianie masz już pomarańczowy klocek na środku, ale klocki obok niego są pomieszane. Musimy je wyciągnąć na górę.",
+                highlight: ['front-3', 'front-5']
+            },
+            {
+                desc: "Gdybyśmy trzymali kostkę białą ścianą do dołu, to lewa ściana byłaby z prawej, a prawa z lewej. Pamiętaj o tym, bo algorytmy (np. U R U' R') zawsze odnoszą się do tego, co aktualnie widzisz przed sobą!",
+                highlight: []
             }
         ];
 
