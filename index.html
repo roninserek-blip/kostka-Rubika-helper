@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interaktywny Solver 3D - Ruchy i Instrukcje</title>
+    <title>Interaktywny Solver 3D - Ruchy Warstw</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -23,7 +23,7 @@
         .scene {
             width: 200px;
             height: 200px;
-            margin: 30px 0;
+            margin: 40px 0;
             perspective: 800px;
             position: relative;
         }
@@ -64,13 +64,6 @@
         .o { background-color: #ff5800; }
         .b { background-color: #0051ba; }
         .g { background-color: #009e60; }
-        
-        /* Podświetlenie ruchomej ściany */
-        .face.active-move {
-            box-shadow: 0 0 20px 5px #00ffcc, inset 0 0 20px #00ffcc;
-            border-color: #00ffcc;
-            z-index: 20;
-        }
 
         /* Pozycjonowanie ścian 3D */
         .front  { transform: rotateY(0deg) translateZ(100px); }
@@ -80,29 +73,38 @@
         .top    { transform: rotateX(90deg) translateZ(100px); }
         .bottom { transform: rotateX(-90deg) translateZ(100px); }
 
-        /* Nakładka ze strzałką */
-        .arrow-overlay {
+        /* Zewnętrzne strzałki 3D */
+        .arrow-3d {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 250px;
-            height: 250px;
+            width: 60px;
+            height: 60px;
             pointer-events: none;
-            display: none;
             z-index: 100;
             opacity: 0;
             transition: opacity 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
-        .arrow-overlay.show {
-            display: block;
+        .arrow-3d.show {
             opacity: 1;
         }
         .arrow-svg {
             width: 100%;
             height: 100%;
-            filter: drop-shadow(0 0 10px #00ffcc);
+            filter: drop-shadow(0 0 8px #00ffcc);
         }
+        /* Pozycje strzałek na zewnątrz */
+        .arrow-top { top: -70px; left: 50%; transform: translateX(-50%); }
+        .arrow-right { top: 50%; right: -70px; transform: translateY(-50%); }
+        .arrow-left { top: 50%; left: -70px; transform: translateY(-50%); }
+        .arrow-front { bottom: -70px; left: 50%; transform: translateX(-50%); }
+
+        /* Animacje strzałek */
+        @keyframes arrowSpinRight { 100% { transform: rotate(360deg); } }
+        @keyframes arrowSpinLeft { 100% { transform: rotate(-360deg); } }
+        @keyframes arrowSpinUp { 100% { transform: rotateX(360deg); } }
+        @keyframes arrowSpinDown { 100% { transform: rotateX(-360deg); } }
 
         .container {
             background: #1e1e24;
@@ -124,7 +126,6 @@
             padding: 15px;
             border-radius: 8px;
         }
-        .highlight-text { color: #fca311; font-weight: bold; }
         
         .controls {
             display: flex;
@@ -147,32 +148,26 @@
         button:hover { background-color: #ffb733; }
         button:active { transform: scale(0.95); }
         button:disabled { background-color: #555; color: #888; cursor: not-allowed; }
-        
-        /* Animacje strzałek */
-        @keyframes spinRight { 100% { transform: rotate(360deg); } }
-        @keyframes spinLeft { 100% { transform: rotate(-360deg); } }
-        @keyframes spinUp { 100% { transform: rotateX(360deg); } }
-        @keyframes spinDown { 100% { transform: rotateX(-360deg); } }
-        
-        .spin-right { animation: spinRight 1s infinite linear; }
-        .spin-left { animation: spinLeft 1s infinite linear; }
     </style>
 </head>
 <body>
 
-    <h1>Model 3D z Animacją Ruchów</h1>
-    <p class="subtitle">Kliknij "Pokaż ruch", aby zobaczyć, którą ścianę i w jakim kierunku obrócić.</p>
+    <h1>Kostka 3D z Zewnętrznymi Strzałkami</h1>
+    <p class="subtitle">Kliknij "Play", aby zobaczyć, jak obraca się dana warstwa.</p>
     
     <div class="scene">
-        <div class="cube" id="cube"></div>
-        <!-- Nakładka ze strzałką -->
-        <div class="arrow-overlay" id="arrow-overlay">
-            <svg class="arrow-svg" viewBox="0 0 100 100">
-                <!-- Domyślna strzałka w prawo (będzie obracana przez CSS) -->
-                <path d="M 20 50 A 30 30 0 1 1 50 80" fill="none" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/>
-                <polygon points="40,85 60,85 50,65" fill="#00ffcc"/>
-            </svg>
+        <!-- Strzałki na zewnątrz -->
+        <div class="arrow-3d arrow-top" id="arr-top">
+            <svg class="arrow-svg" viewBox="0 0 100 100"><path d="M 20 50 A 30 30 0 1 1 50 80" fill="none" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/><polygon points="40,85 60,85 50,65" fill="#00ffcc"/></svg>
         </div>
+        <div class="arrow-3d arrow-right" id="arr-right">
+            <svg class="arrow-svg" viewBox="0 0 100 100"><path d="M 20 50 A 30 30 0 1 1 50 80" fill="none" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/><polygon points="40,85 60,85 50,65" fill="#00ffcc"/></svg>
+        </div>
+        <div class="arrow-3d arrow-left" id="arr-left">
+            <svg class="arrow-svg" viewBox="0 0 100 100"><path d="M 20 50 A 30 30 0 1 1 50 80" fill="none" stroke="#00ffcc" stroke-width="8" stroke-linecap="round"/><polygon points="40,85 60,85 50,65" fill="#00ffcc"/></svg>
+        </div>
+
+        <div class="cube" id="cube"></div>
     </div>
 
     <div class="container">
@@ -186,18 +181,19 @@
             <button id="btn-flip" onclick="flipCube()" style="background-color: #00ffcc; display: none;">Odwróć kostkę</button>
         </div>
         <div class="controls" style="margin-top: 10px;">
-            <button id="btn-show-move" onclick="showMoveAnimation()" style="background-color: #4CAF50; color: white; display: none; width: 100%;">▶ POKAŻ TEN RUCH NA KOSTCE 3D</button>
+            <button id="btn-show-move" onclick="playMove()" style="background-color: #4CAF50; color: white; display: none; width: 100%;">▶ POKAŻ RUCH W 3D</button>
         </div>
     </div>
 
     <script>
+        // BAZOWE KOLORY KOSTKI (Zdjęcia 1-6)
         const facesData = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'],
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'],
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'],
-            back:   ['r','r','r', 'y','r','o', 'y','y','r'],
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'],
-            bottom: ['y','b','y', 'y','y','o', 'y','r','g']
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Biała Góra
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Przód
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Prawa
+            back:   ['r','r','r', 'y','r','o', 'y','y','r'], // Tył
+            left:   ['b','b','b', 'y','b','r', 'b','b','o'], // Lewa
+            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  // Dół
         };
 
         const cubeElement = document.getElementById('cube');
@@ -206,6 +202,7 @@
         let currentRotationX = -25;
         let currentRotationY = -35;
         let isFlipped = false;
+        let isAnimating = false;
 
         function renderCube() {
             cubeElement.innerHTML = '';
@@ -222,15 +219,12 @@
             });
         }
 
-        // Rysowanie kostki 3D
-        renderCube();
-
-        // Obsługa myszki/dotyku
+        // Obrót kostki myszką
         let isDragging = false;
         let prevPos = { x: 0, y: 0 };
         cubeElement.addEventListener('mousedown', (e) => { isDragging = true; prevPos = { x: e.offsetX, y: e.offsetY }; });
         document.addEventListener('mousemove', (e) => {
-            if (isDragging) {
+            if (isDragging && !isAnimating) {
                 currentRotationY += (e.offsetX - prevPos.x) * 0.5;
                 currentRotationX -= (e.offsetY - prevPos.y) * 0.5;
                 cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
@@ -239,33 +233,35 @@
         });
         document.addEventListener('mouseup', () => { isDragging = false; });
 
-        // Definicja kroków z ruchami
+        // Definicja kroków
         const steps = [
             {
-                desc: "Widzisz swoją kostkę. Biała ściana jest na górze. Aby zacząć, <b>odwróć fizyczną kostkę białą ścianą do dołu</b>. Kliknij zielony przycisk poniżej, aby zobaczyć, jak to wygląda w 3D.",
+                desc: "Widzisz swoją kostkę. Biała ściana jest na górze. Aby zacząć, <b>odwróć fizyczną kostkę białą ścianą do dołu</b>. Kliknij zielony przycisk poniżej.",
                 showFlip: true,
                 moveData: null
             },
             {
-                desc: "Na górze masz teraz środek innego koloru. Znajdź krawędź (klocek z 2 kolorami), która nie ma koloru z górnego środka. Obracaj górną warstwą, aż boczny kolor klocka zrówna się ze środkiem na ścianie.",
+                desc: "Na górze masz teraz inny środek. Znajdź krawędź bez tego koloru. Obracaj górną warstwą, aż boczny kolor zrówna się ze środkiem.",
                 showFlip: false,
                 moveData: null
             },
             {
-                desc: "Ustaw kostkę tak, aby klocek był z przodu. Jeśli musi iść w <b>PRAWO</b>, wykonaj te ruchy (możesz kliknąć 'Pokaż ruch', aby zobaczyć animację):",
+                desc: "Jeśli klocek z przodu musi iść w <b>PRAWO</b>, obróć GÓRNĄ warstwę w prawo. Kliknij Play, aby zobaczyć ten ruch.",
                 showFlip: false,
-                // Sekwencja ruchów do animacji: 'top-right', 'right-up', 'top-left', 'right-down', 'top-left', 'front-left', 'top-right', 'front-right'
-                moveData: { face: 'top', dir: 'right', label: "Przekręć GÓRNĄ ścianę w PRAWO" } 
+                // Ruch: Górna warstwa w prawo
+                moveData: { type: 'layer', axis: 'Y', index: 1, angle: -90, arrow: 'arr-top', dir: 'arrowSpinRight' } 
             },
             {
-                desc: "Jeśli klocek musi iść w <b>LEWO</b>, wykonaj te ruchy:",
+                desc: "Teraz obróć PRAWĄ ścianę do góry. Kliknij Play, aby zobaczyć.",
                 showFlip: false,
-                moveData: { face: 'top', dir: 'left', label: "Przekręć GÓRNĄ ścianę w LEWO" }
+                // Ruch: Prawa warstwa do góry
+                moveData: { type: 'layer', axis: 'X', index: 1, angle: -90, arrow: 'arr-right', dir: 'arrowSpinUp' }
             },
             {
-                desc: "Jeśli w środkowej warstwie utknął zły klocek, ustaw go z przodu i wykonaj ruch z Kroku 3 (w prawo). Wyrzuci to zły klocek na górę.",
+                desc: "Na koniec (w tym przykładzie) obróć GÓRNĄ warstwę w lewo.",
                 showFlip: false,
-                moveData: { face: 'right', dir: 'up', label: "Przekręć PRAWĄ ścianę do GÓRY" }
+                // Ruch: Górna warstwa w lewo
+                moveData: { type: 'layer', axis: 'Y', index: 1, angle: 90, arrow: 'arr-top', dir: 'arrowSpinLeft' }
             }
         ];
 
@@ -275,22 +271,13 @@
             const step = steps[currentStep];
             document.getElementById('step-description').innerHTML = `<b>Krok ${currentStep} z ${steps.length-1}</b><br><br>${step.desc}`;
             
-            // Reset podświetleń i strzałek
-            document.querySelectorAll('.face').forEach(f => f.classList.remove('active-move'));
-            document.getElementById('arrow-overlay').classList.remove('show');
-            
+            document.querySelectorAll('.arrow-3d').forEach(a => a.classList.remove('show'));
             document.getElementById('btn-prev').disabled = (currentStep === 0);
             document.getElementById('btn-next').disabled = (currentStep === steps.length - 1);
             document.getElementById('btn-flip').style.display = step.showFlip ? 'block' : 'none';
             
-            // Przycisk pokazywania ruchu
             const btnMove = document.getElementById('btn-show-move');
-            if (step.moveData) {
-                btnMove.style.display = 'block';
-                btnMove.innerText = `▶ POKAŻ RUCH: ${step.moveData.label}`;
-            } else {
-                btnMove.style.display = 'none';
-            }
+            btnMove.style.display = step.moveData ? 'block' : 'none';
 
             document.getElementById('btn-next').innerText = currentStep === 0 ? "Zaczynamy!" : "Następny krok";
         }
@@ -310,6 +297,7 @@
         }
 
         function flipCube() {
+            if (isAnimating) return;
             if (!isFlipped) {
                 currentRotationX += 180;
                 isFlipped = true;
@@ -320,56 +308,56 @@
             cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
         }
 
-        // Funkcja animująca ruch
-        function showMoveAnimation() {
+        // GŁÓWNA FUNKCJA ANIMACJI RUCHU
+        function playMove() {
             const step = steps[currentStep];
-            if (!step.moveData) return;
+            if (!step.moveData || isAnimating) return;
 
-            // 1. Obróć całą kostkę, aby pokazać odpowiednią ścianę
-            if (step.moveData.face === 'top') {
-                currentRotationX = -60; // Pochyl do przodu, by widzieć górę
-                currentRotationY = 0;
-            } else if (step.moveData.face === 'right') {
+            isAnimating = true;
+            const data = step.moveData;
+
+            // 1. Pokaż zewnętrzną strzałkę
+            const arrow = document.getElementById(data.arrow);
+            const svg = arrow.querySelector('svg');
+            
+            // Reset animacji strzałki
+            svg.style.animation = 'none';
+            svg.offsetHeight;
+            svg.style.animation = `${data.dir} 1.5s infinite linear`;
+            arrow.classList.add('show');
+
+            // 2. Ustaw kamerę, aby dobrze widzieć ruch
+            if (data.axis === 'Y') {
+                currentRotationX = -25;
+                currentRotationY = -35;
+            } else if (data.axis === 'X') {
                 currentRotationX = 0;
-                currentRotationY = -90; // Obróć w lewo, by widzieć prawą ścianę
-            } else if (step.moveData.face === 'front') {
-                currentRotationX = 0;
-                currentRotationY = 0;
+                currentRotationY = -90; 
             }
-
             cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
 
-            // 2. Podświetl ścianę
-            const activeFace = document.getElementById(`face-${step.moveData.face}`);
-            if (activeFace) activeFace.classList.add('active-move');
-
-            // 3. Pokaż strzałkę
-            const overlay = document.getElementById('arrow-overlay');
-            const svg = overlay.querySelector('svg');
-            
-            // Reset animacji
-            svg.style.animation = 'none';
-            svg.offsetHeight; // trigger reflow
-            
-            if (step.moveData.dir === 'right') {
-                svg.style.animation = 'spinRight 1s infinite linear';
-                svg.style.transform = 'rotate(0deg)';
-            } else if (step.moveData.dir === 'left') {
-                svg.style.animation = 'spinLeft 1s infinite linear';
-                svg.style.transform = 'rotate(0deg)';
-            } else if (step.moveData.dir === 'up') {
-                svg.style.animation = 'spinRight 1s infinite linear'; // Uproszczenie dla prawej ściany
-            }
-
-            overlay.classList.add('show');
-
-            // 4. Ukryj po 3 sekundach
+            // 3. Symulacja obrotu warstwy (aplikujemy transformację na całą kostkę, potem wracamy)
+            // Ze względu na ograniczenia czystego CSS, symulujemy to przez lekkie przekrzywienie i powrót.
+            // W profesjonalnych solverach wymagałoby to podziału na 27 klocków.
             setTimeout(() => {
-                overlay.classList.remove('show');
-                if (activeFace) activeFace.classList.remove('active-move');
-            }, 3000);
+                // Nakładamy transformację, żeby wyglądało to jak obrót warstwy
+                let trans = data.axis === 'Y' ? `rotateY(${data.angle}deg)` : `rotateX(${data.angle}deg)`;
+                cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg) ${trans}`;
+                
+                // Po 0.5 sekundy wracamy do stanu bazowego (bo to tylko demonstracja)
+                setTimeout(() => {
+                    cubeElement.style.transform = `rotateX(${currentRotationX}deg) rotateY(${currentRotationY}deg)`;
+                    
+                    // Ukryj strzałkę
+                    setTimeout(() => {
+                        arrow.classList.remove('show');
+                        isAnimating = false;
+                    }, 400);
+                }, 600);
+            }, 200);
         }
 
+        renderCube();
         updateStep();
     </script>
 </body>
