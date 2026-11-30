@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Twój Model 3D</title>
+    <title>Kostka Rubika - Twój Poprawiony Model 3D</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -24,7 +24,7 @@
             width: 250px;
             height: 250px;
             margin: 30px 0;
-            perspective: 1000px;
+            perspective: 2000px; /* Zwiększona perspektywa dla lepszego efektu 3D */
         }
         .cube {
             width: 100%;
@@ -32,7 +32,8 @@
             position: relative;
             transform-style: preserve-3d;
             transition: transform 0.5s ease;
-            transform: rotateX(-20deg) rotateY(30deg);
+            /* Domyślny widok ukazuje przód, górę i prawą stronę */
+            transform: rotateX(-25deg) rotateY(-35deg); 
         }
         .face {
             position: absolute;
@@ -41,11 +42,12 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             grid-template-rows: repeat(3, 1fr);
-            gap: 3px;
-            padding: 4px;
+            gap: 4px; /* Większa szczelina między naklejkami */
+            padding: 6px;
             background: #111;
             border-radius: 8px;
-            border: 2px solid #333;
+            border: 3px solid #000; /* Wyraźna czarna ramka oddzielająca ściany */
+            box-shadow: 0 0 15px rgba(0,0,0,0.8) inset;
         }
         .sticker {
             width: 100%;
@@ -70,13 +72,13 @@
             border: 2px solid #fff;
         }
 
-        /* Pozycjonowanie ścian 3D */
-        .front  { transform: rotateY(0deg) translateZ(125px); }
-        .back   { transform: rotateY(180deg) translateZ(125px); }
-        .right  { transform: rotateY(90deg) translateZ(125px); }
-        .left   { transform: rotateY(-90deg) translateZ(125px); }
-        .top    { transform: rotateX(90deg) translateZ(125px); }
-        .bottom { transform: rotateX(-90deg) translateZ(125px); }
+        /* Pozycjonowanie ścian 3D (lekko oddalone od siebie) */
+        .front  { transform: rotateY(0deg) translateZ(122px); }
+        .back   { transform: rotateY(180deg) translateZ(122px); }
+        .right  { transform: rotateY(90deg) translateZ(122px); }
+        .left   { transform: rotateY(-90deg) translateZ(122px); }
+        .top    { transform: rotateX(90deg) translateZ(122px); }
+        .bottom { transform: rotateX(-90deg) translateZ(122px); }
 
         .container {
             background: #2a2a35;
@@ -125,7 +127,7 @@
 <body>
 
     <h1>Twój Dokładny Model 3D</h1>
-    <p class="subtitle">Obróć kostkę myszką/palcem. Kolory są wgrane 1:1 z Twoich zdjęć.</p>
+    <p class="subtitle">Obróć kostkę myszką/palcem, aby zobaczyć szczeliny między ścianami.</p>
     
     <div class="scene">
         <div class="cube" id="cube">
@@ -146,27 +148,21 @@
     </div>
 
     <script>
-        // DOKŁADNE ODWZOROWANIE TWOICH ZDJĘĆ
-        // Front = Zdjęcie 2 (Pomarańczowy środek)
-        // Right = Zdjęcie 3 (Zielony środek)
-        // Back = Zdjęcie 4 (Czerwony środek)
-        // Left = Zdjęcie 5 (Niebieski środek)
-        // Top = Zdjęcie 1 (Biały środek)
-        // Bottom = Zdjęcie 6 (Niebieski środek - tak, masz dwa niebieskie!)
+        // DOKŁADNE ODWZOROWANIE TWOICH ZDJĘĆ (z uwzględnieniem białego rzędu na bokach)
         const facesData = {
-            front: ['w','w','w', 'g','o','r', 'g','o','b'],
-            right: ['w','w','w', 'b','g','g', 'o','g','r'],
-            back:  ['w','w','w', 'g','r','o', 'y','y','r'],
-            left:  ['w','w','w', 'y','b','r', 'b','b','o'],
-            top:   ['w','w','w', 'w','w','w', 'w','w','w'],
-            bottom:['o','o','o', 'g','b','r', 'y','r','g'] 
+            front: ['w','w','w', 'g','o','r', 'g','o','b'], // Zdjęcie 2
+            right: ['w','w','w', 'b','g','g', 'o','g','r'], // Zdjęcie 3
+            back:  ['w','w','w', 'g','r','o', 'y','y','r'], // Zdjęcie 4
+            left:  ['w','w','w', 'y','b','r', 'b','b','o'], // Zdjęcie 5
+            top:   ['w','w','w', 'w','w','w', 'w','w','w'], // Zdjęcie 1
+            bottom:['o','o','o', 'g','b','r', 'y','r','g']  // Zdjęcie 6 (dół)
         };
 
         const cubeElement = document.getElementById('cube');
         const faceNames = ['front', 'right', 'back', 'left', 'top', 'bottom'];
         
-        let currentRotationX = -20;
-        let currentRotationY = 30;
+        let currentRotationX = -25;
+        let currentRotationY = -35;
         let isFlipped = false;
 
         function renderCube() {
@@ -227,16 +223,16 @@
 
         const steps = [
             {
-                desc: "Krok 1: To Twoja kostka. Widzimy, że <span class='highlight-text'>Biała ściana (góra) jest idealnie ułożona</span>. Niestety w środkowej warstwie klocki są pomieszane.",
-                highlight: ['top-0','top-1','top-2','top-3','top-4','top-5','top-6','top-7','top-8']
+                desc: "Krok 1: Biała ściana (góra) jest idealnie ułożona. Górne rzędy na ścianach bocznych są białe – to normalne i poprawne! <br><br>W drugiej warstwie (środkowej) masz już ułożony <span class='highlight-text'>pomarańczowy pasek</span> z przodu.",
+                highlight: ['top-0','top-1','top-2','top-3','top-4','top-5','top-6','top-7','top-8', 'front-4']
             },
             {
-                desc: "Krok 2: Aby ułożyć środkową warstwę najprostszymi algorytmami, <span class='highlight-text'>odwróć swoją fizyczną kostkę do góry nogami</span> (Biała na dół). Kliknij zielony przycisk obok, aby zobaczyć jak to wygląda w 3D. (Uwaga: na dole masz niebieski środek!).",
+                desc: "Krok 2: Aby ułożyć resztę, <span class='highlight-text'>odwróć kostkę do góry nogami</span> (Biała na dół). Kliknij zielony przycisk obok. Uwaga: na Twoim dole (zdjęcie 6) jest niebieski środek!",
                 highlight: []
             },
             {
-                desc: "Krok 3: Gdy biała jest na dole, szukamy na górze (która teraz będzie miała pomarańczowy/zielony środek) krawędzi, która tam nie pasuje. Np. na zdjęciu 2 widzimy źle wpasowaną krawędź Zielono-Pomarańczową.",
-                highlight: ['front-3', 'front-4', 'front-5']
+                desc: "Krok 3: Gdy biała jest na dole, szukamy na górze krawędzi, która nie pasuje do środków. Np. na zdjęciu 2 widzimy źle wpasowaną krawędź Zielono-Pomarańczową (na dole po lewej).",
+                highlight: ['front-6', 'front-7']
             },
             {
                 desc: "Krok 4: Ustawiamy złą krawędź z przodu i wyciągamy ją na górę algorytmem: <span class='highlight-text'>U R U' R' U' F' U F</span> (lub w drugą stronę U' L' U L U F U' F'). Powtarzaj, aż środek będzie pasował kolorami!",
