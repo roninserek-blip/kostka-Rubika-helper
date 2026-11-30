@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kostka Rubika - Prawa Ściana (Aktualizacja)</title>
+    <title>Kostka Rubika - Budowa Mapa</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -81,7 +81,7 @@
 </head>
 <body>
 
-    <h1>Mapa Kostki - Prawa Ściana</h1>
+    <h1>Mapa Kostki - Kolejna Ściana</h1>
     
     <div class="info-box">
         <p id="step-description">Kliknij "Następny krok", aby zobaczyć instrukcję.</p>
@@ -97,15 +97,15 @@
     </div>
 
     <script>
-        // ODWZOROWANIE ZE ZDJĘĆ (Zaktualizowana Prawa Ściana z nowego zdjęcia)
+        // ODWZOROWANIE ZE WSZYSTKICH DOTYCHCZASOWYCH ZDJĘĆ
         const facesData = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'], 
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Z poprzedniego kroku
-            // Prawa ściana: Górny rząd zielony, środek niebieski-zielony-zielony, dół pomarańczowy-zielony-czerwony
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'], 
-            back:   ['w','w','w', 'g','r','o', 'y','y','r'], // Tymczasowo bez zmian
-            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Tymczasowo bez zmian
-            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'], // Zdjęcie 1
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'], // Zdjęcie 2 (Przód)
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'], // Zdjęcie 3 (Prawa)
+            // TYŁ - z Twojego najnowszego zdjęcia!
+            back:   ['r','r','r', 'g','r','o', 'y','y','r'], 
+            left:   ['w','w','w', 'y','b','r', 'b','b','o'], // Czeka na aktualizację
+            bottom: ['o','o','o', 'g','b','r', 'y','r','g']  // Zdjęcie 6
         };
 
         const faceNames = ['top', 'left', 'front', 'right', 'back', 'bottom'];
@@ -130,16 +130,12 @@
 
         const steps = [
             {
-                desc: "Zaktualizowano prawą ścianę na podstawie Twojego zdjęcia! Widzimy teraz <b>trzy zielone klocki na górze</b>, niebieski po lewej na środku, oraz pomarańczowy po lewej na dole.",
-                highlight: ['right-0','right-1','right-2', 'right-3', 'right-6']
+                desc: "Zaktualizowano tylną ścianę (prawa strona siatki)! Zgodnie ze zdjęciem mamy tam: Czerwony rząd na górze, środek z Jasnozielonym po lewej i Pomarańczowym po prawej, oraz dół z Żółtymi klockami.",
+                highlight: ['back-0','back-1','back-2', 'back-3', 'back-5', 'back-6', 'back-7']
             },
             {
-                desc: "Widzimy, że na tej ścianie mamy już w środku zielony klocek (środek). Aby ułożyć drugą warstwę, musimy zadbać o to, aby środkowe krawędzie pasowały do sąsiednich ścian. Obecnie niebieski klocek po lewej stronie ('right-3') nie pasuje do czerwonego z przodu.",
-                highlight: ['right-3']
-            },
-            {
-                desc: "W następnym kroku prześlemy zdjęcie lewej ściany i tyłu, aby mieć pełny obraz i zacząć układać drugą warstwę algorytmami.",
-                highlight: []
+                desc: "Mamy już wpisane: Górę, Przód, Prawą i Tył. Brakuje nam już tylko zdjęcia <b>Lewej ściany</b> (tej z niebieskim środkiem, widocznej na zdjęciu nr 5 z samego początku).",
+                highlight: ['left-0','left-1','left-2','left-3','left-4','left-5','left-6','left-7','left-8']
             }
         ];
 
