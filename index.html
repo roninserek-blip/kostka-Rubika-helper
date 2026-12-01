@@ -1,297 +1,2379 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Master Solver 3D - Poprawiony</title>
-    <script src="https://cdn.jsdelivr.net/npm/cubejs@1.2.0/lib/cube.min.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #121212; color: #fff; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
-        h1 { color: #fca311; font-size: 22px;}
-        .scene { width: 240px; height: 240px; margin: 40px 0; perspective: 1200px; position: relative; }
-        .cube-container { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(-35deg); }
-        .cubie { position: absolute; width: 60px; height: 60px; left: 30px; top: 30px; transform-style: preserve-3d; transition: transform 0.3s ease-in-out; }
-        .cubie-face { position: absolute; width: 60px; height: 60px; background: #1a1a1a; border: 2px solid #000; border-radius: 6px; box-sizing: border-box; backface-visibility: hidden; }
-        .front { transform: rotateY(0deg) translateZ(30px); } .back { transform: rotateY(180deg) translateZ(30px); }
-        .right { transform: rotateY(90deg) translateZ(30px); } .left { transform: rotateY(-90deg) translateZ(30px); }
-        .top { transform: rotateX(90deg) translateZ(30px); } .bottom { transform: rotateX(-90deg) translateZ(30px); }
-        .w { background-color: #f2f2f2; } .y { background-color: #ffd500; } .r { background-color: #c41e3a; }
-        .o { background-color: #ff5800; } .b { background-color: #0051ba; } .g { background-color: #009e60; }
-        .container { background: #1e1e24; padding: 20px; border-radius: 12px; max-width: 600px; width: 100%; box-sizing: border-box; }
-        .step-info { text-align: center; font-size: 16px; min-height: 100px; margin-bottom: 20px; line-height: 1.6; background: #2a2a35; padding: 15px; border-radius: 8px; }
-        .move-highlight { font-size: 22px; color: #00ffcc; font-weight: bold; display: block; margin-top: 10px; text-transform: uppercase; }
-        .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
-        button { padding: 15px 20px; font-size: 16px; cursor: pointer; background: #fca311; border: none; border-radius: 6px; font-weight: bold; color: #1e1e24; }
-        button:disabled { background: #555; color: #888; cursor: not-allowed; }
-        .exec-btn { background: #4CAF50; color: white; width: 100%; font-size: 18px; display: none; }
-        .reset-btn { background: #c41e3a; color: white; display: none; width: 100%; }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Pomocnik kostki Rubika 3×3: sprawdzanie kolorów i rozwiązanie krok po kroku. Działa offline.">
+  <link rel="icon" href="data:,">
+  <title>Kostka Rubika — pomocnik 3D</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: dark; font-family: 'Segoe UI', system-ui, sans-serif; background: #121212; color: #f5f5f5; }
+    body { margin: 0; padding: 20px 20px 32px; }
+    main { max-width: 1120px; margin: auto; }
+    h1 { font-size: clamp(22px, 4vw, 30px); color: #fca311; text-align: center; margin: 0 0 6px; }
+    h2 { font-size: 19px; margin: 0 0 12px; }
+    p { line-height: 1.6; margin: 8px 0; }
+    .intro, .orientation { text-align: center; color: #c6c6d1; }
+    .scene { width: 280px; height: 280px; margin: 0 auto; perspective: 1200px; position: relative; }
+    .cube-container { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(-32deg); }
+    .cubie { position: absolute; width: 58px; height: 58px; left: -29px; top: -29px; transform-style: preserve-3d; }
+    .cubie-face { position: absolute; width: 58px; height: 58px; background: #17171b; border: 2px solid #080809; border-radius: 6px; backface-visibility: hidden; }
+    .front { transform: translateZ(29px); } .back { transform: rotateY(180deg) translateZ(29px); }
+    .right { transform: rotateY(90deg) translateZ(29px); } .left { transform: rotateY(-90deg) translateZ(29px); }
+    .top { transform: rotateX(90deg) translateZ(29px); } .bottom { transform: rotateX(-90deg) translateZ(29px); }
+    .w { background: #f2f2f2; color: #151519; } .y { background: #ffd500; color: #151519; }
+    .r { background: #c41e3a; color: white; } .o { background: #ff690e; color: #151519; }
+    .b { background: #0051ba; color: white; } .g { background: #008850; color: white; }
+    .panel { background: #1e1e24; padding: 18px; border: 1px solid #33333e; border-radius: 12px; }
+    .step-info { text-align: center; line-height: 1.5; min-height: 100px; background: #2a2a35; padding: 14px; border-radius: 8px; overflow-wrap: anywhere; }
+    .step-info[data-kind=error] { border-left: 4px solid #ff7786; text-align: left; }
+    .step-info[data-kind=success] { border-left: 4px solid #58dbb7; }
+    .move-highlight { color: #58dbb7; font-size: 28px; font-weight: 700; display: inline-block; margin: 0 0 0 12px; }
+    .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    button { font: inherit; font-weight: 600; padding: 12px 16px; min-height: 44px; cursor: pointer; border: 1px solid transparent; border-radius: 6px; background: #fca311; color: #19191d; }
+    button.secondary { background: #343440; color: #f5f5f5; border-color: #50505e; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button:focus-visible, summary:focus-visible { outline: 3px solid #7ae9ff; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .small { font-size: 14px; color: #bdbdc9; }
+    .plan { display: flex; flex-wrap: wrap; gap: 5px; font-family: ui-monospace, monospace; line-height: 1.5; margin: 8px 0 0; }
+    .plan span { border: 1px solid #555563; padding: 3px 6px; border-radius: 4px; font-size: 14px; }
+    .plan .done { color: #9999a7; border-color: #3d3d47; }
+    .plan [aria-current=step] { background: #58dbb7; color: #10251e; border-color: #58dbb7; font-weight: 700; }
+    summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+    .palette { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+    .palette button { width: 44px; padding: 6px; border: 2px solid #777; }
+    .palette button[aria-pressed=true] { outline: 3px solid #f5f5f5; outline-offset: 2px; }
+    .faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px; }
+    .face { min-width: 0; text-align: center; }
+    .face-title { font-size: 16px; font-weight: 600; margin-bottom: 7px; }
+    .face-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 138px; max-width: 100%; margin: auto; padding: 3px; background: #090909; border-radius: 6px; }
+    .sticker { padding: 0; border-radius: 3px; min-height: 0; aspect-ratio: 1; font-size: 14px; }
+    .sticker:disabled { opacity: 1; }
+    .hint { max-width: 650px; }
+    footer { margin-top: 20px; text-align: center; }
+    .presets { display: flex; gap: 8px; justify-content: center; margin: 18px 0; }
+    .presets button { font-size: 15px; padding: 10px 18px; }
+    .presets button[aria-pressed=true] { border-color: #fca311; color: #fca311; background: #30291e; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: start; gap: 20px; }
+    .cube-view { text-align: center; }
+    .source-label { display: inline-block; color: #fca311; font-size: 14px; margin: 0; }
+    .orientation { font-size: 14px; margin: 2px 0 0; }
+    .solver-panel { min-width: 0; }
+    .solver-panel h2 { margin-bottom: 10px; }
+    .action-bar button { flex: 1; }
+    .plan-section { margin-top: 14px; }
+    .plan-section h3 { font-size: 14px; margin: 0; font-weight: 600; }
+    .edit-link { display: inline-block; color: #c6c6d1; font-size: 14px; padding: 10px 0; }
+    .editor-panel { margin-top: 20px; scroll-margin-top: 12px; }
+    .editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .editor-heading h2 { margin: 0; }
+    .editor-heading button { padding: 8px 12px; font-size: 14px; }
+    .edit-notice { color: #58dbb7; font-size: 14px; line-height: 1.5; min-height: 42px; margin: 8px 0 0; }
+    .sticker[data-change=target] { outline: 3px solid #fca311; outline-offset: 1px; position: relative; z-index: 1; }
+    .sticker[data-change=auto] { box-shadow: inset 0 0 0 2px #111, inset 0 0 0 4px #80d5ff; }
+    .cubie-face[data-changed=true] { box-shadow: inset 0 0 0 2px #80d5ff; }
+    .notation { font-size: 14px; color: #bdbdc9; margin-top: 10px; }
+    .notation summary { font-weight: 400; }
+    .move-caption { margin: 8px 0 0; }
+    @media (min-width: 900px) { .faces { grid-template-columns: repeat(6, 1fr); } }
+    @media (max-width: 699px) {
+      body { padding: 12px 12px calc(88px + env(safe-area-inset-bottom)); }
+      h1 { font-size: 21px; line-height: 1.2; }
+      .intro { display: none; }
+      .presets { gap: 6px; margin: 12px 0 10px; }
+      .presets button { flex: 1; font-size: 14px; padding: 9px 5px; min-height: 44px; }
+      .workspace { grid-template-columns: 1fr; gap: 10px; }
+      .scene { height: 195px; }
+      .cube-container { transform: scale(.72) rotateX(-24deg) rotateY(-32deg); }
+      .source-label { font-size: 14px; }
+      .orientation { font-size: 14px; margin: 0 auto; max-width: 340px; line-height: 1.4; }
+      .panel { padding: 12px; }
+      .solver-panel h2 { display: none; }
+      .step-info { min-height: 0; padding: 10px; font-size: 15px; }
+      .action-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; margin: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #1e1e24; border-top: 1px solid #555563; box-shadow: 0 -8px 24px #0005; }
+      .action-bar button { font-size: 15px; padding: 11px 8px; }
+      .plan-section { margin-top: 10px; }
+      .plan { gap: 4px; }
+      .plan span { padding: 2px 5px; }
+      .notation { margin-top: 4px; }
+      .notation summary { padding-bottom: 0; }
+      .faces { grid-template-columns: repeat(2, 1fr); }
+      .editor-panel { margin-top: 12px; }
+      .edit-link { padding: 6px 0 0; }
+      .move-highlight { font-size: 24px; }
+      .move-caption { margin-top: 5px; }
+    }
+    @media (max-width: 699px) and (max-height: 650px) {
+      body { padding-top: 8px; }
+      h1 { font-size: 19px; }
+      .presets { margin: 8px 0 6px; }
+      .scene { height: 160px; }
+      .cube-container { transform: scale(.58) rotateX(-24deg) rotateY(-32deg); }
+      .workspace { gap: 8px; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+      body { padding: 10px 16px calc(88px + env(safe-area-inset-bottom)); }
+      h1 { font-size: 20px; }
+      .intro { display: none; }
+      .presets { margin: 8px 0; }
+      .presets button { padding: 6px 12px; }
+      .workspace { grid-template-columns: minmax(240px, .85fr) minmax(0, 1.15fr); gap: 14px; }
+      .scene { height: 180px; }
+      .cube-container { transform: scale(.65) rotateX(-24deg) rotateY(-32deg); }
+      .action-bar { position: fixed; left: calc(42.5% + 10px); right: 16px; bottom: 0; z-index: 20; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin: 0; border-top: 1px solid #555563; box-shadow: 0 -8px 24px #0005; background: #1e1e24; }
+    }
+    @media (prefers-reduced-motion: reduce) { .cubie { transition: none !important; } }
+  </style>
 </head>
 <body>
-
-    <h1>Master Solver (Poprawione Mapowanie)</h1>
-    
-    <div class="scene">
-        <div class="cube-container" id="cube-container"></div>
+<main>
+  <h1>Kostka Rubika — pomocnik 3D</h1>
+  <p class="intro">Sprawdź kolory i układaj kostkę ruch po ruchu.</p>
+  <div class="presets" role="group" aria-label="Wybierz układ kostki">
+    <button id="btn-original" class="secondary" aria-pressed="false">Startowa</button>
+    <button id="btn-example" class="secondary" aria-pressed="false">Przykład</button>
+    <button id="btn-solved" class="secondary" aria-pressed="false">Ułożona</button>
+  </div>
+  <div class="workspace">
+  <section class="cube-view" aria-label="Podgląd kostki">
+    <p class="source-label" id="source-label"></p>
+    <div class="scene" role="img" aria-label="Model kostki 3D. Dokładne kolory sześciu ścian są podane poniżej.">
+      <div class="cube-container" id="cube-container"></div>
     </div>
-
-    <div class="container">
-        <div class="step-info" id="step-description">
-            Kliknij "Analizuj", aby komputer rozwiązał Twoją kostkę.
-        </div>
-
-        <div class="controls" id="start-controls">
-            <button onclick="generateFullPlan()">Analizuj i Generuj Plan</button>
-        </div>
-        
-        <div class="controls" id="execute-controls" style="display: none;">
-            <button id="btn-execute" class="exec-btn" onclick="executeNextMove()">▶ WYKONAJ RUCH</button>
-            <button id="btn-reset" class="reset-btn" onclick="resetAll()">Zacznij od nowa</button>
-        </div>
+    <p class="orientation" id="orientation"></p>
+    <a class="edit-link" href="#colors-panel">Edytuj kolory kostki</a>
+  </section>
+  <section class="panel solver-panel" aria-label="Rozwiązywanie">
+    <h2>Rozwiązanie krok po kroku</h2>
+    <div class="step-info" id="step-description" role="status" aria-live="polite"></div>
+    <div class="controls action-bar">
+      <button id="btn-analyze">Analizuj i generuj plan</button>
+      <button id="btn-execute" hidden>Wykonaj ruch</button>
+      <button id="btn-reset" class="secondary" hidden>Zacznij od nowa</button>
     </div>
+    <section class="plan-section" id="plan-details" hidden aria-label="Cała sekwencja ruchów"><h3>Cała sekwencja · bieżący ruch na zielono</h3><div class="plan" id="plan"></div></section>
+    <details class="notation"><summary>Jak wykonać pokazany ruch?</summary><p>Patrz prosto na obracaną ścianę. Ruch bez apostrofu jest zgodny z ruchem wskazówek zegara, apostrof (′) odwraca kierunek, a „2” oznacza 180°. Wykonaj ruch na swojej kostce i zatwierdź przyciskiem, aby zaktualizować model.</p></details>
+  </section>
+  </div>
+  <section class="panel editor-panel" id="colors-panel" aria-labelledby="colors-title">
+    <div class="editor-heading"><h2 id="colors-title">Własny układ kostki</h2><button class="secondary" id="btn-undo-edit" disabled>Cofnij zmianę</button></div>
+    <p class="small hint" id="edit-hint">Wybierz kolor i pole. Pozostałe pola dopasują się automatycznie, aby kostkę zawsze dało się ułożyć.</p>
+    <p class="edit-notice" id="edit-notice" role="status" aria-live="polite">Układ jest poprawny. Środki ścian pozostają stałe.</p>
+    <div class="palette" id="palette" role="group" aria-label="Wybierz kolor"></div>
+    <div class="faces" id="faces"></div>
+    <details>
+      <summary>Jak odczytać pola i trzymać kostkę?</summary>
+      <p class="small">U = góra, R = prawa, F = przód, D = dół, L = lewa, B = tył. Każdą siatkę czytaj od lewej do prawej, rzędami od góry, patrząc prosto na tę ścianę z zewnątrz.</p>
+      <p class="small">Na ścianach bocznych górny rząd przylega do U. Na U dolny rząd przylega do F; na D górny rząd przylega do F. Lewa strona siatek U i D przylega do L. Tył oglądaj po obróceniu kostki wokół osi pionowej, z U nadal na górze.</p>
+      <p class="small">W trakcie układania zachowuj ustalone U i F. Ruchy dotyczą tych oznaczeń, niezależnie od tego, z której strony patrzysz na kostkę.</p>
+    </details>
+  </section>
+  <footer class="small">Działa offline. Obliczenia pozostają w tej przeglądarce.</footer>
+</main>
+<!-- cubejs 1.2.0 — licencja MIT
+Copyright (c) 2013-2017 Petri Lehtinen <petri@digip.org>
+Copyright (c) 2018 Ludovic Fernandez
 
-    <script>
-        // TWOJE KOLORY
-        const initialFaces = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'],
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'],
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'],
-            back:   ['r','r','r', 'y','r','o', 'y','y','r'],
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'],
-            bottom: ['y','b','y', 'y','y','o', 'y','r','g']
-        };
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-        const cubeContainer = document.getElementById('cube-container');
-        let cubies = [];
-        let isAnimating = false;
-        let solutionMoves = [];
-        let currentMoveIdx = 0;
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-        function initCube(facesData) {
-            cubeContainer.innerHTML = ''; 
-            cubies = [];
-            for (let x = -1; x <= 1; x++) {
-                for (let y = -1; y <= 1; y++) {
-                    for (let z = -1; z <= 1; z++) {
-                        if (x === 0 && y === 0 && z === 0) continue;
-                        const cubieEl = document.createElement('div');
-                        cubieEl.className = 'cubie';
-                        let colors = {
-                            top: y === -1 ? facesData.top[(x+1) + (z+1)*3] : null,
-                            bottom: y === 1 ? facesData.bottom[(x+1) + (1-z)*3] : null,
-                            front: z === 1 ? facesData.front[(x+1) + (y+1)*3] : null,
-                            back: z === -1 ? facesData.back[(1-x) + (y+1)*3] : null,
-                            right: x === 1 ? facesData.right[(1-z) + (y+1)*3] : null,
-                            left: x === -1 ? facesData.left[(z+1) + (y+1)*3] : null
-                        };
-                        ['front', 'back', 'right', 'left', 'top', 'bottom'].forEach(faceName => {
-                            const faceEl = document.createElement('div');
-                            faceEl.className = `cubie-face ${faceName} ${colors[faceName] || ''}`;
-                            cubieEl.appendChild(faceEl);
-                        });
-                        cubieEl.style.transform = `translate3d(${x*60}px, ${y*60}px, ${z*60}px)`;
-                        cubeContainer.appendChild(cubieEl);
-                        cubies.push({ element: cubieEl, x: x, y: y, z: z, orient: "" });
-                    }
-                }
-            }
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
+<script id="cube-library">
+(function() {
+  var B, BL, BR, Cube, D, DB, DBL, DF, DFR, DL, DLF, DR, DRB, F, FL, FR, L, R, U, UB, UBR, UF, UFL, UL, ULB, UR, URF, centerColor, centerFacelet, cornerColor, cornerFacelet, edgeColor, edgeFacelet, ref, ref1, ref2, ref3;
+
+  ref = [0, 1, 2, 3, 4, 5], U = ref[0], R = ref[1], F = ref[2], D = ref[3], L = ref[4], B = ref[5];
+
+  ref1 = [0, 1, 2, 3, 4, 5, 6, 7], URF = ref1[0], UFL = ref1[1], ULB = ref1[2], UBR = ref1[3], DFR = ref1[4], DLF = ref1[5], DBL = ref1[6], DRB = ref1[7];
+
+  ref2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], UR = ref2[0], UF = ref2[1], UL = ref2[2], UB = ref2[3], DR = ref2[4], DF = ref2[5], DL = ref2[6], DB = ref2[7], FR = ref2[8], FL = ref2[9], BL = ref2[10], BR = ref2[11];
+
+  ref3 = (function() {
+    var _B, _D, _F, _L, _R, _U;
+    _U = function(x) {
+      return x - 1;
+    };
+    _R = function(x) {
+      return _U(9) + x;
+    };
+    _F = function(x) {
+      return _R(9) + x;
+    };
+    _D = function(x) {
+      return _F(9) + x;
+    };
+    _L = function(x) {
+      return _D(9) + x;
+    };
+    _B = function(x) {
+      return _L(9) + x;
+    };
+    return [[4, 13, 22, 31, 40, 49], [[_U(9), _R(1), _F(3)], [_U(7), _F(1), _L(3)], [_U(1), _L(1), _B(3)], [_U(3), _B(1), _R(3)], [_D(3), _F(9), _R(7)], [_D(1), _L(9), _F(7)], [_D(7), _B(9), _L(7)], [_D(9), _R(9), _B(7)]], [[_U(6), _R(2)], [_U(8), _F(2)], [_U(4), _L(2)], [_U(2), _B(2)], [_D(6), _R(8)], [_D(2), _F(8)], [_D(4), _L(8)], [_D(8), _B(8)], [_F(6), _R(4)], [_F(4), _L(6)], [_B(6), _L(4)], [_B(4), _R(6)]]];
+  })(), centerFacelet = ref3[0], cornerFacelet = ref3[1], edgeFacelet = ref3[2];
+
+  centerColor = ['U', 'R', 'F', 'D', 'L', 'B'];
+
+  cornerColor = [['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'], ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B']];
+
+  edgeColor = [['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'], ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'], ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R']];
+
+  Cube = (function() {
+    var faceNames, faceNums, parseAlg;
+
+    function Cube(other) {
+      var x;
+      if (other != null) {
+        this.init(other);
+      } else {
+        this.identity();
+      }
+      this.newCenter = (function() {
+        var k, results;
+        results = [];
+        for (x = k = 0; k <= 5; x = ++k) {
+          results.push(0);
         }
-
-        function animateMove(moveCode, callback) {
-            if (isAnimating) return;
-            isAnimating = true;
-            let faceFilter, axis, angle;
-            let isDouble = moveCode.includes('2');
-            let baseMove = moveCode.replace('2', '');
-
-            switch(baseMove) {
-                case 'U': faceFilter = c => c.y === -1; axis = 'y'; angle = -90; break;
-                case "U'": faceFilter = c => c.y === -1; axis = 'y'; angle = 90; break;
-                case 'D': faceFilter = c => c.y === 1; axis = 'y'; angle = 90; break;
-                case "D'": faceFilter = c => c.y === 1; axis = 'y'; angle = -90; break;
-                case 'R': faceFilter = c => c.x === 1; axis = 'x'; angle = -90; break;
-                case "R'": faceFilter = c => c.x === 1; axis = 'x'; angle = 90; break;
-                case 'L': faceFilter = c => c.x === -1; axis = 'x'; angle = 90; break;
-                case "L'": faceFilter = c => c.x === -1; axis = 'x'; angle = -90; break;
-                case 'F': faceFilter = c => c.z === 1; axis = 'z'; angle = -90; break;
-                case "F'": faceFilter = c => c.z === 1; axis = 'z'; angle = 90; break;
-                case 'B': faceFilter = c => c.z === -1; axis = 'z'; angle = 90; break;
-                case "B'": faceFilter = c => c.z === -1; axis = 'z'; angle = -90; break;
-            }
-
-            if (isDouble) {
-                animateMove(baseMove, () => { animateMove(baseMove, callback); });
-                return;
-            }
-
-            const layerCubies = cubies.filter(faceFilter);
-            const rot = `rotate${axis.toUpperCase()}(${angle}deg)`;
-            layerCubies.forEach(c => {
-                c.element.style.transform = `${rot} translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
-            });
-
-            setTimeout(() => {
-                layerCubies.forEach(c => {
-                    let newX = c.x, newY = c.y, newZ = c.z;
-                    if (axis === 'y') {
-                        if (angle === -90) { newX = c.z; newZ = -c.x; } else { newX = -c.z; newZ = c.x; }
-                    } else if (axis === 'x') {
-                        if (angle === -90) { newY = c.z; newZ = -c.y; } else { newY = -c.z; newZ = c.y; }
-                    } else if (axis === 'z') {
-                        if (angle === -90) { newX = c.y; newY = -c.x; } else { newX = -c.y; newY = c.x; }
-                    }
-                    c.x = newX; c.y = newY; c.z = newZ;
-                    c.orient = `${rot} ${c.orient}`;
-                    c.element.style.transition = 'none';
-                    c.element.style.transform = `translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
-                    c.element.offsetHeight;
-                    c.element.style.transition = 'transform 0.3s ease-in-out';
-                });
-                isAnimating = false;
-                if (callback) callback();
-            }, 300);
+        return results;
+      })();
+      this.newCp = (function() {
+        var k, results;
+        results = [];
+        for (x = k = 0; k <= 7; x = ++k) {
+          results.push(0);
         }
-
-        // --- KLUCZOWA POPRAWKA: WŁAŚCIWE MAPOWANIE ŚRODKÓW ---
-        function solveCube() {
-            if (typeof Cube === 'undefined') {
-                console.error("Biblioteka Cube nie jest załadowana!");
-                alert("Błąd: Biblioteka Cube nie jest załadowana. Sprawdź połączenie internetowe.");
-                return [];
-            }
-
-            // Mapowanie kolorów ze zdjęć na standardowe oznaczenia cubejs
-            const mapColor = (c) => {
-                if (c === 'w') return 'D';  // biały = standardowy Dół
-                if (c === 'y') return 'U';  // żółty = standardowa Góra
-                if (c === 'o') return 'L';  // pomarańczowy = standardowa Lewa
-                if (c === 'r') return 'R';  // czerwony = standardowa Prawa
-                if (c === 'g') return 'F';  // zielony = standardowy Przód
-                if (c === 'b') return 'B';  // niebieski = standardowy Tył
-                return 'U';
-            };
-
-            // Budujemy string w kolejności U R F D L B (wymagane przez cubejs)
-            // U = user's bottom (żółty, bo ma być na górze w standardzie)
-            // R = user's back (czerwony)
-            // F = user's right (zielony)  <-- TU BYŁ BŁĄD (wcześniej left)
-            // D = user's top (biały)
-            // L = user's front (pomarańczowy)
-            // B = user's left (niebieski)  <-- TU BYŁ BŁĄD (wcześniej right)
-            
-            let facelets = 
-                initialFaces.bottom.map(mapColor).join('') +
-                initialFaces.back.map(mapColor).join('') +
-                initialFaces.right.map(mapColor).join('') +
-                initialFaces.top.map(mapColor).join('') +
-                initialFaces.front.map(mapColor).join('') +
-                initialFaces.left.map(mapColor).join('');
-
-            console.log("=== DIAGNOSTYKA ===");
-            console.log("Facelets string:", facelets);
-            console.log("Długość (powinno być 54):", facelets.length);
-            console.log("Środki (powinny być U,R,F,D,L,B):", 
-                facelets[4], facelets[13], facelets[22], facelets[31], facelets[40], facelets[49]);
-
-            try {
-                Cube.initSolver();
-                let cube = Cube.fromString(facelets);
-                let solution = cube.solve();
-                console.log("Rozwiązanie:", solution);
-                
-                if (!solution || solution.trim() === '') {
-                    alert("Solver nie znalazł rozwiązania. Kostka może być niesolwowalna (np. źle przeklejone naklejki).");
-                    return [];
-                }
-                return solution.trim().split(/\s+/);
-            } catch (e) {
-                console.error("PEŁNY BŁĄD:", e);
-                console.error("Stack:", e.stack);
-                alert("Błąd w konsoli! Sprawdź F12.\n\nKomunikat: " + e.message + "\n\nPrawdopodobna przyczyna: nieprawidłowy stan kostki (jeden ze środków jest w złym miejscu).");
-                return [];
-            }
+        return results;
+      })();
+      this.newEp = (function() {
+        var k, results;
+        results = [];
+        for (x = k = 0; k <= 11; x = ++k) {
+          results.push(0);
         }
-
-        function generateFullPlan() {
-            initCube(initialFaces);
-            const btn = document.querySelector('#start-controls button');
-            btn.innerText = "Analizowanie...";
-            btn.disabled = true;
-
-            setTimeout(() => {
-                solutionMoves = solveCube();
-                currentMoveIdx = 0;
-
-                if (solutionMoves.length > 0) {
-                    document.getElementById('start-controls').style.display = 'none';
-                    document.getElementById('execute-controls').style.display = 'flex';
-                    document.getElementById('btn-execute').style.display = 'block';
-                    document.getElementById('btn-reset').style.display = 'none';
-                    updateDescription();
-                } else {
-                    btn.innerText = "Analizuj i Generuj Plan";
-                    btn.disabled = false;
-                }
-            }, 100);
+        return results;
+      })();
+      this.newCo = (function() {
+        var k, results;
+        results = [];
+        for (x = k = 0; k <= 7; x = ++k) {
+          results.push(0);
         }
+        return results;
+      })();
+      this.newEo = (function() {
+        var k, results;
+        results = [];
+        for (x = k = 0; k <= 11; x = ++k) {
+          results.push(0);
+        }
+        return results;
+      })();
+    }
 
-        function updateDescription() {
-            const info = document.getElementById('step-description');
-            const btnExec = document.getElementById('btn-execute');
-            
-            if (currentMoveIdx < solutionMoves.length) {
-                let move = solutionMoves[currentMoveIdx];
-                let base = move.replace("'", "").replace("2", "");
-                let isPrime = move.includes("'");
-                let isDouble = move.includes("2");
-                
-                let dir = isPrime ? "w LEWO ↺" : "w PRAWO ↻";
-                let face = "";
-                
-                if(base === 'U') face = "GÓRNĄ";
-                if(base === 'D') face = "DOLNĄ";
-                if(base === 'R') face = "PRAWĄ";
-                if(base === 'L') face = "LEWĄ";
-                if(base === 'F') face = "PRZEDNIĄ";
-                if(base === 'B') face = "TYLNĄ";
+    Cube.prototype.init = function(state) {
+      this.center = state.center.slice(0);
+      this.co = state.co.slice(0);
+      this.ep = state.ep.slice(0);
+      this.cp = state.cp.slice(0);
+      return this.eo = state.eo.slice(0);
+    };
 
-                if (base === 'R' || base === 'L') dir = isPrime ? "w DÓŁ ↧" : "do GÓRY ↥";
+    Cube.prototype.identity = function() {
+      var x;
+      this.center = [0, 1, 2, 3, 4, 5];
+      this.cp = [0, 1, 2, 3, 4, 5, 6, 7];
+      this.co = (function() {
+        var k, results;
+        results = [];
+        for (x = k = 0; k <= 7; x = ++k) {
+          results.push(0);
+        }
+        return results;
+      })();
+      this.ep = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      return this.eo = (function() {
+        var k, results;
+        results = [];
+        for (x = k = 0; k <= 11; x = ++k) {
+          results.push(0);
+        }
+        return results;
+      })();
+    };
 
-                let desc = `Obróć ${face} ścianę ${dir}`;
-                if (isDouble) desc = `Obróć ${face} ścianę DWA RAZY ${dir}`;
+    Cube.prototype.toJSON = function() {
+      return {
+        center: this.center,
+        cp: this.cp,
+        co: this.co,
+        ep: this.ep,
+        eo: this.eo
+      };
+    };
 
-                info.innerHTML = `
-                    <b>Ruch ${currentMoveIdx + 1} z ${solutionMoves.length}</b><br>
-                    <span class="move-highlight">${desc}</span>
-                    <br><br><small>Wykonaj ten ruch na fizycznej kostce i kliknij dalej.</small>
-                `;
-                btnExec.innerText = `▶ WYKONAJ RUCH ${currentMoveIdx + 1}`;
+    Cube.prototype.asString = function() {
+      var corner, edge, i, k, l, m, n, o, ori, p, result;
+      result = [];
+      for (i = k = 0; k <= 5; i = ++k) {
+        result[9 * i + 4] = centerColor[this.center[i]];
+      }
+      for (i = l = 0; l <= 7; i = ++l) {
+        corner = this.cp[i];
+        ori = this.co[i];
+        for (n = m = 0; m <= 2; n = ++m) {
+          result[cornerFacelet[i][(n + ori) % 3]] = cornerColor[corner][n];
+        }
+      }
+      for (i = o = 0; o <= 11; i = ++o) {
+        edge = this.ep[i];
+        ori = this.eo[i];
+        for (n = p = 0; p <= 1; n = ++p) {
+          result[edgeFacelet[i][(n + ori) % 2]] = edgeColor[edge][n];
+        }
+      }
+      return result.join('');
+    };
+
+    Cube.fromString = function(str) {
+      var col1, col2, cube, i, j, k, l, m, o, ori, p, q, ref4, s;
+      cube = new Cube;
+      for (i = k = 0; k <= 5; i = ++k) {
+        for (j = l = 0; l <= 5; j = ++l) {
+          if (str[9 * i + 4] === centerColor[j]) {
+            cube.center[i] = j;
+          }
+        }
+      }
+      for (i = m = 0; m <= 7; i = ++m) {
+        for (ori = o = 0; o <= 2; ori = ++o) {
+          if ((ref4 = str[cornerFacelet[i][ori]]) === 'U' || ref4 === 'D') {
+            break;
+          }
+        }
+        col1 = str[cornerFacelet[i][(ori + 1) % 3]];
+        col2 = str[cornerFacelet[i][(ori + 2) % 3]];
+        for (j = p = 0; p <= 7; j = ++p) {
+          if (col1 === cornerColor[j][1] && col2 === cornerColor[j][2]) {
+            cube.cp[i] = j;
+            cube.co[i] = ori % 3;
+          }
+        }
+      }
+      for (i = q = 0; q <= 11; i = ++q) {
+        for (j = s = 0; s <= 11; j = ++s) {
+          if (str[edgeFacelet[i][0]] === edgeColor[j][0] && str[edgeFacelet[i][1]] === edgeColor[j][1]) {
+            cube.ep[i] = j;
+            cube.eo[i] = 0;
+            break;
+          }
+          if (str[edgeFacelet[i][0]] === edgeColor[j][1] && str[edgeFacelet[i][1]] === edgeColor[j][0]) {
+            cube.ep[i] = j;
+            cube.eo[i] = 1;
+            break;
+          }
+        }
+      }
+      return cube;
+    };
+
+    Cube.prototype.clone = function() {
+      return new Cube(this.toJSON());
+    };
+
+    Cube.prototype.randomize = (function() {
+      var mixPerm, randOri, randint, result;
+      randint = function(min, max) {
+        return min + (Math.random() * (max - min + 1) | 0);
+      };
+      mixPerm = function(arr) {
+        var i, k, max, r, ref4, ref5, ref6, results;
+        max = arr.length - 1;
+        results = [];
+        for (i = k = 0, ref4 = max - 2; 0 <= ref4 ? k <= ref4 : k >= ref4; i = 0 <= ref4 ? ++k : --k) {
+          r = randint(i, max);
+          if (i !== r) {
+            ref5 = [arr[r], arr[i]], arr[i] = ref5[0], arr[r] = ref5[1];
+            results.push((ref6 = [arr[max - 1], arr[max]], arr[max] = ref6[0], arr[max - 1] = ref6[1], ref6));
+          } else {
+            results.push(void 0);
+          }
+        }
+        return results;
+      };
+      randOri = function(arr, max) {
+        var i, k, ori, ref4;
+        ori = 0;
+        for (i = k = 0, ref4 = arr.length - 2; 0 <= ref4 ? k <= ref4 : k >= ref4; i = 0 <= ref4 ? ++k : --k) {
+          ori += (arr[i] = randint(0, max - 1));
+        }
+        return arr[arr.length - 1] = (max - ori % max) % max;
+      };
+      result = function() {
+        mixPerm(this.cp);
+        mixPerm(this.ep);
+        randOri(this.co, 3);
+        randOri(this.eo, 2);
+        return this;
+      };
+      return result;
+    })();
+
+    Cube.random = function() {
+      return new Cube().randomize();
+    };
+
+    Cube.prototype.isSolved = function() {
+      var c, cent, clone, e, k, l, m;
+      clone = this.clone();
+      clone.move(clone.upright());
+      for (cent = k = 0; k <= 5; cent = ++k) {
+        if (clone.center[cent] !== cent) {
+          return false;
+        }
+      }
+      for (c = l = 0; l <= 7; c = ++l) {
+        if (clone.cp[c] !== c) {
+          return false;
+        }
+        if (clone.co[c] !== 0) {
+          return false;
+        }
+      }
+      for (e = m = 0; m <= 11; e = ++m) {
+        if (clone.ep[e] !== e) {
+          return false;
+        }
+        if (clone.eo[e] !== 0) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    Cube.prototype.centerMultiply = function(other) {
+      var from, k, ref4, to;
+      for (to = k = 0; k <= 5; to = ++k) {
+        from = other.center[to];
+        this.newCenter[to] = this.center[from];
+      }
+      ref4 = [this.newCenter, this.center], this.center = ref4[0], this.newCenter = ref4[1];
+      return this;
+    };
+
+    Cube.prototype.cornerMultiply = function(other) {
+      var from, k, ref4, ref5, to;
+      for (to = k = 0; k <= 7; to = ++k) {
+        from = other.cp[to];
+        this.newCp[to] = this.cp[from];
+        this.newCo[to] = (this.co[from] + other.co[to]) % 3;
+      }
+      ref4 = [this.newCp, this.cp], this.cp = ref4[0], this.newCp = ref4[1];
+      ref5 = [this.newCo, this.co], this.co = ref5[0], this.newCo = ref5[1];
+      return this;
+    };
+
+    Cube.prototype.edgeMultiply = function(other) {
+      var from, k, ref4, ref5, to;
+      for (to = k = 0; k <= 11; to = ++k) {
+        from = other.ep[to];
+        this.newEp[to] = this.ep[from];
+        this.newEo[to] = (this.eo[from] + other.eo[to]) % 2;
+      }
+      ref4 = [this.newEp, this.ep], this.ep = ref4[0], this.newEp = ref4[1];
+      ref5 = [this.newEo, this.eo], this.eo = ref5[0], this.newEo = ref5[1];
+      return this;
+    };
+
+    Cube.prototype.multiply = function(other) {
+      this.centerMultiply(other);
+      this.cornerMultiply(other);
+      this.edgeMultiply(other);
+      return this;
+    };
+
+    Cube.moves = [
+      {
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [UBR, URF, UFL, ULB, DFR, DLF, DBL, DRB],
+        co: [0, 0, 0, 0, 0, 0, 0, 0],
+        ep: [UB, UR, UF, UL, DR, DF, DL, DB, FR, FL, BL, BR],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [DFR, UFL, ULB, URF, DRB, DLF, DBL, UBR],
+        co: [2, 0, 0, 1, 1, 0, 0, 2],
+        ep: [FR, UF, UL, UB, BR, DF, DL, DB, DR, FL, BL, UR],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [UFL, DLF, ULB, UBR, URF, DFR, DBL, DRB],
+        co: [1, 2, 0, 0, 2, 1, 0, 0],
+        ep: [UR, FL, UL, UB, DR, FR, DL, DB, UF, DF, BL, BR],
+        eo: [0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0]
+      }, {
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [URF, UFL, ULB, UBR, DLF, DBL, DRB, DFR],
+        co: [0, 0, 0, 0, 0, 0, 0, 0],
+        ep: [UR, UF, UL, UB, DF, DL, DB, DR, FR, FL, BL, BR],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [URF, ULB, DBL, UBR, DFR, UFL, DLF, DRB],
+        co: [0, 1, 2, 0, 0, 2, 1, 0],
+        ep: [UR, UF, BL, UB, DR, DF, FL, DB, FR, UL, DL, BR],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }, {
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [URF, UFL, UBR, DRB, DFR, DLF, ULB, DBL],
+        co: [0, 0, 1, 2, 0, 0, 2, 1],
+        ep: [UR, UF, UL, BR, DR, DF, DL, BL, FR, FL, UB, DB],
+        eo: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1]
+      }, {
+        center: [U, F, L, D, B, R],
+        cp: [URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB],
+        co: [0, 0, 0, 0, 0, 0, 0, 0],
+        ep: [UR, UF, UL, UB, DR, DF, DL, DB, FL, BL, BR, FR],
+        eo: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]
+      }, {
+        center: [B, R, U, F, L, D],
+        cp: [URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB],
+        co: [0, 0, 0, 0, 0, 0, 0, 0],
+        ep: [UR, UB, UL, DB, DR, UF, DL, DF, FR, FL, BL, BR],
+        eo: [0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0]
+      }, {
+        center: [L, U, F, R, D, B],
+        cp: [URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB],
+        co: [0, 0, 0, 0, 0, 0, 0, 0],
+        ep: [UL, UF, DL, UB, UR, DF, DR, DB, FR, FL, BL, BR],
+        eo: [1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0]
+      }
+    ];
+
+    faceNums = {
+      U: 0,
+      R: 1,
+      F: 2,
+      D: 3,
+      L: 4,
+      B: 5,
+      E: 6,
+      M: 7,
+      S: 8,
+      x: 9,
+      y: 10,
+      z: 11,
+      u: 12,
+      r: 13,
+      f: 14,
+      d: 15,
+      l: 16,
+      b: 17
+    };
+
+    faceNames = {
+      0: 'U',
+      1: 'R',
+      2: 'F',
+      3: 'D',
+      4: 'L',
+      5: 'B',
+      6: 'E',
+      7: 'M',
+      8: 'S',
+      9: 'x',
+      10: 'y',
+      11: 'z',
+      12: 'u',
+      13: 'r',
+      14: 'f',
+      15: 'd',
+      16: 'l',
+      17: 'b'
+    };
+
+    parseAlg = function(arg) {
+      var k, len, move, part, power, ref4, results;
+      if (typeof arg === 'string') {
+        ref4 = arg.split(/\s+/);
+        results = [];
+        for (k = 0, len = ref4.length; k < len; k++) {
+          part = ref4[k];
+          if (part.length === 0) {
+            continue;
+          }
+          if (part.length > 2) {
+            throw new Error("Invalid move: " + part);
+          }
+          move = faceNums[part[0]];
+          if (move === void 0) {
+            throw new Error("Invalid move: " + part);
+          }
+          if (part.length === 1) {
+            power = 0;
+          } else {
+            if (part[1] === '2') {
+              power = 1;
+            } else if (part[1] === "'") {
+              power = 2;
             } else {
-                info.innerHTML = `<b>KONIEC!</b><br><br>Wirtualna kostka została ułożona. Twoja fizyczna również powinna być gotowa!`;
-                btnExec.style.display = 'none';
-                document.getElementById('btn-reset').style.display = 'block';
+              throw new Error("Invalid move: " + part);
+            }
+          }
+          results.push(move * 3 + power);
+        }
+        return results;
+      } else if (arg.length != null) {
+        return arg;
+      } else {
+        return [arg];
+      }
+    };
+
+    Cube.prototype.move = function(arg) {
+      var face, k, l, len, move, power, ref4, ref5, x;
+      ref4 = parseAlg(arg);
+      for (k = 0, len = ref4.length; k < len; k++) {
+        move = ref4[k];
+        face = move / 3 | 0;
+        power = move % 3;
+        for (x = l = 0, ref5 = power; 0 <= ref5 ? l <= ref5 : l >= ref5; x = 0 <= ref5 ? ++l : --l) {
+          this.multiply(Cube.moves[face]);
+        }
+      }
+      return this;
+    };
+
+    Cube.prototype.upright = function() {
+      var clone, i, j, k, l, result;
+      clone = this.clone();
+      result = [];
+      for (i = k = 0; k <= 5; i = ++k) {
+        if (clone.center[i] === F) {
+          break;
+        }
+      }
+      switch (i) {
+        case D:
+          result.push("x");
+          break;
+        case U:
+          result.push("x'");
+          break;
+        case B:
+          result.push("x2");
+          break;
+        case R:
+          result.push("y");
+          break;
+        case L:
+          result.push("y'");
+      }
+      if (result.length) {
+        clone.move(result[0]);
+      }
+      for (j = l = 0; l <= 5; j = ++l) {
+        if (clone.center[j] === U) {
+          break;
+        }
+      }
+      switch (j) {
+        case L:
+          result.push("z");
+          break;
+        case R:
+          result.push("z'");
+          break;
+        case D:
+          result.push("z2");
+      }
+      return result.join(' ');
+    };
+
+    Cube.inverse = function(arg) {
+      var face, k, len, move, power, result, str;
+      result = (function() {
+        var k, len, ref4, results;
+        ref4 = parseAlg(arg);
+        results = [];
+        for (k = 0, len = ref4.length; k < len; k++) {
+          move = ref4[k];
+          face = move / 3 | 0;
+          power = move % 3;
+          results.push(face * 3 + -(power - 1) + 1);
+        }
+        return results;
+      })();
+      result.reverse();
+      if (typeof arg === 'string') {
+        str = '';
+        for (k = 0, len = result.length; k < len; k++) {
+          move = result[k];
+          face = move / 3 | 0;
+          power = move % 3;
+          str += faceNames[face];
+          if (power === 1) {
+            str += '2';
+          } else if (power === 2) {
+            str += "'";
+          }
+          str += ' ';
+        }
+        return str.substring(0, str.length - 1);
+      } else if (arg.length != null) {
+        return result;
+      } else {
+        return result[0];
+      }
+    };
+
+    Cube.moves.push(new Cube().move("R M' L'").toJSON());
+
+    Cube.moves.push(new Cube().move("U E' D'").toJSON());
+
+    Cube.moves.push(new Cube().move("F S B'").toJSON());
+
+    Cube.moves.push(new Cube().move("U E'").toJSON());
+
+    Cube.moves.push(new Cube().move("R M'").toJSON());
+
+    Cube.moves.push(new Cube().move("F S").toJSON());
+
+    Cube.moves.push(new Cube().move("D E").toJSON());
+
+    Cube.moves.push(new Cube().move("L M").toJSON());
+
+    Cube.moves.push(new Cube().move("B S'").toJSON());
+
+    return Cube;
+
+  })();
+
+  if (typeof module !== "undefined" && module !== null) {
+    module.exports = Cube;
+  } else {
+    this.Cube = Cube;
+  }
+
+}).call(this);
+
+</script>
+<script id="solver-library" type="text/plain">
+(function() {
+  var B, BL, BR, Cnk, Cube, D, DB, DBL, DF, DFR, DL, DLF, DR, DRB, F, FL, FR, Include, L, N_FLIP, N_FRtoBR, N_PARITY, N_SLICE1, N_SLICE2, N_TWIST, N_UBtoDF, N_URFtoDLF, N_URtoDF, N_URtoUL, R, U, UB, UBR, UF, UFL, UL, ULB, UR, URF, allMoves1, allMoves2, computeMoveTable, computePruningTable, faceNames, faceNums, factorial, key, max, mergeURtoDF, moveTableParams, nextMoves1, nextMoves2, permutationIndex, pruning, pruningTableParams, ref, ref1, ref2, rotateLeft, rotateRight, value,
+    slice1 = [].slice,
+    indexOf = [].indexOf || function(item) { for (var i = 0, l = this.length; i < l; i++) { if (i in this && this[i] === item) return i; } return -1; };
+
+  Cube = this.Cube || require('./cube');
+
+  ref = [0, 1, 2, 3, 4, 5], U = ref[0], R = ref[1], F = ref[2], D = ref[3], L = ref[4], B = ref[5];
+
+  ref1 = [0, 1, 2, 3, 4, 5, 6, 7], URF = ref1[0], UFL = ref1[1], ULB = ref1[2], UBR = ref1[3], DFR = ref1[4], DLF = ref1[5], DBL = ref1[6], DRB = ref1[7];
+
+  ref2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], UR = ref2[0], UF = ref2[1], UL = ref2[2], UB = ref2[3], DR = ref2[4], DF = ref2[5], DL = ref2[6], DB = ref2[7], FR = ref2[8], FL = ref2[9], BL = ref2[10], BR = ref2[11];
+
+  Cnk = function(n, k) {
+    var i, j, s;
+    if (n < k) {
+      return 0;
+    }
+    if (k > n / 2) {
+      k = n - k;
+    }
+    s = 1;
+    i = n;
+    j = 1;
+    while (i !== n - k) {
+      s *= i;
+      s /= j;
+      i--;
+      j++;
+    }
+    return s;
+  };
+
+  factorial = function(n) {
+    var f, i, m, ref3;
+    f = 1;
+    for (i = m = 2, ref3 = n; 2 <= ref3 ? m <= ref3 : m >= ref3; i = 2 <= ref3 ? ++m : --m) {
+      f *= i;
+    }
+    return f;
+  };
+
+  max = function(a, b) {
+    if (a > b) {
+      return a;
+    } else {
+      return b;
+    }
+  };
+
+  rotateLeft = function(array, l, r) {
+    var i, m, ref3, ref4, tmp;
+    tmp = array[l];
+    for (i = m = ref3 = l, ref4 = r - 1; ref3 <= ref4 ? m <= ref4 : m >= ref4; i = ref3 <= ref4 ? ++m : --m) {
+      array[i] = array[i + 1];
+    }
+    return array[r] = tmp;
+  };
+
+  rotateRight = function(array, l, r) {
+    var i, m, ref3, ref4, tmp;
+    tmp = array[r];
+    for (i = m = ref3 = r, ref4 = l + 1; ref3 <= ref4 ? m <= ref4 : m >= ref4; i = ref3 <= ref4 ? ++m : --m) {
+      array[i] = array[i - 1];
+    }
+    return array[l] = tmp;
+  };
+
+  permutationIndex = function(context, start, end, fromEnd) {
+    var i, maxAll, maxB, maxOur, our, permName;
+    if (fromEnd == null) {
+      fromEnd = false;
+    }
+    maxOur = end - start;
+    maxB = factorial(maxOur + 1);
+    if (context === 'corners') {
+      maxAll = 7;
+      permName = 'cp';
+    } else {
+      maxAll = 11;
+      permName = 'ep';
+    }
+    our = (function() {
+      var m, ref3, results;
+      results = [];
+      for (i = m = 0, ref3 = maxOur; 0 <= ref3 ? m <= ref3 : m >= ref3; i = 0 <= ref3 ? ++m : --m) {
+        results.push(0);
+      }
+      return results;
+    })();
+    return function(index) {
+      var a, b, c, j, k, m, o, p, perm, q, ref10, ref11, ref12, ref13, ref3, ref4, ref5, ref6, ref7, ref8, ref9, t, u, w, x, y, z;
+      if (index != null) {
+        for (i = m = 0, ref3 = maxOur; 0 <= ref3 ? m <= ref3 : m >= ref3; i = 0 <= ref3 ? ++m : --m) {
+          our[i] = i + start;
+        }
+        b = index % maxB;
+        a = index / maxB | 0;
+        perm = this[permName];
+        for (i = o = 0, ref4 = maxAll; 0 <= ref4 ? o <= ref4 : o >= ref4; i = 0 <= ref4 ? ++o : --o) {
+          perm[i] = -1;
+        }
+        for (j = p = 1, ref5 = maxOur; 1 <= ref5 ? p <= ref5 : p >= ref5; j = 1 <= ref5 ? ++p : --p) {
+          k = b % (j + 1);
+          b = b / (j + 1) | 0;
+          while (k > 0) {
+            rotateRight(our, 0, j);
+            k--;
+          }
+        }
+        x = maxOur;
+        if (fromEnd) {
+          for (j = q = 0, ref6 = maxAll; 0 <= ref6 ? q <= ref6 : q >= ref6; j = 0 <= ref6 ? ++q : --q) {
+            c = Cnk(maxAll - j, x + 1);
+            if (a - c >= 0) {
+              perm[j] = our[maxOur - x];
+              a -= c;
+              x--;
+            }
+          }
+        } else {
+          for (j = t = ref7 = maxAll; ref7 <= 0 ? t <= 0 : t >= 0; j = ref7 <= 0 ? ++t : --t) {
+            c = Cnk(j, x + 1);
+            if (a - c >= 0) {
+              perm[j] = our[x];
+              a -= c;
+              x--;
+            }
+          }
+        }
+        return this;
+      } else {
+        perm = this[permName];
+        for (i = u = 0, ref8 = maxOur; 0 <= ref8 ? u <= ref8 : u >= ref8; i = 0 <= ref8 ? ++u : --u) {
+          our[i] = -1;
+        }
+        a = b = x = 0;
+        if (fromEnd) {
+          for (j = w = ref9 = maxAll; ref9 <= 0 ? w <= 0 : w >= 0; j = ref9 <= 0 ? ++w : --w) {
+            if ((start <= (ref10 = perm[j]) && ref10 <= end)) {
+              a += Cnk(maxAll - j, x + 1);
+              our[maxOur - x] = perm[j];
+              x++;
+            }
+          }
+        } else {
+          for (j = y = 0, ref11 = maxAll; 0 <= ref11 ? y <= ref11 : y >= ref11; j = 0 <= ref11 ? ++y : --y) {
+            if ((start <= (ref12 = perm[j]) && ref12 <= end)) {
+              a += Cnk(j, x + 1);
+              our[x] = perm[j];
+              x++;
+            }
+          }
+        }
+        for (j = z = ref13 = maxOur; ref13 <= 0 ? z <= 0 : z >= 0; j = ref13 <= 0 ? ++z : --z) {
+          k = 0;
+          while (our[j] !== start + j) {
+            rotateLeft(our, 0, j);
+            k++;
+          }
+          b = (j + 1) * b + k;
+        }
+        return a * maxB + b;
+      }
+    };
+  };
+
+  Include = {
+    twist: function(twist) {
+      var i, m, o, ori, parity, v;
+      if (twist != null) {
+        parity = 0;
+        for (i = m = 6; m >= 0; i = --m) {
+          ori = twist % 3;
+          twist = (twist / 3) | 0;
+          this.co[i] = ori;
+          parity += ori;
+        }
+        this.co[7] = (3 - parity % 3) % 3;
+        return this;
+      } else {
+        v = 0;
+        for (i = o = 0; o <= 6; i = ++o) {
+          v = 3 * v + this.co[i];
+        }
+        return v;
+      }
+    },
+    flip: function(flip) {
+      var i, m, o, ori, parity, v;
+      if (flip != null) {
+        parity = 0;
+        for (i = m = 10; m >= 0; i = --m) {
+          ori = flip % 2;
+          flip = flip / 2 | 0;
+          this.eo[i] = ori;
+          parity += ori;
+        }
+        this.eo[11] = (2 - parity % 2) % 2;
+        return this;
+      } else {
+        v = 0;
+        for (i = o = 0; o <= 10; i = ++o) {
+          v = 2 * v + this.eo[i];
+        }
+        return v;
+      }
+    },
+    cornerParity: function() {
+      var i, j, m, o, ref3, ref4, ref5, ref6, s;
+      s = 0;
+      for (i = m = ref3 = DRB, ref4 = URF + 1; ref3 <= ref4 ? m <= ref4 : m >= ref4; i = ref3 <= ref4 ? ++m : --m) {
+        for (j = o = ref5 = i - 1, ref6 = URF; ref5 <= ref6 ? o <= ref6 : o >= ref6; j = ref5 <= ref6 ? ++o : --o) {
+          if (this.cp[j] > this.cp[i]) {
+            s++;
+          }
+        }
+      }
+      return s % 2;
+    },
+    edgeParity: function() {
+      var i, j, m, o, ref3, ref4, ref5, ref6, s;
+      s = 0;
+      for (i = m = ref3 = BR, ref4 = UR + 1; ref3 <= ref4 ? m <= ref4 : m >= ref4; i = ref3 <= ref4 ? ++m : --m) {
+        for (j = o = ref5 = i - 1, ref6 = UR; ref5 <= ref6 ? o <= ref6 : o >= ref6; j = ref5 <= ref6 ? ++o : --o) {
+          if (this.ep[j] > this.ep[i]) {
+            s++;
+          }
+        }
+      }
+      return s % 2;
+    },
+    URFtoDLF: permutationIndex('corners', URF, DLF),
+    URtoUL: permutationIndex('edges', UR, UL),
+    UBtoDF: permutationIndex('edges', UB, DF),
+    URtoDF: permutationIndex('edges', UR, DF),
+    FRtoBR: permutationIndex('edges', FR, BR, true)
+  };
+
+  for (key in Include) {
+    value = Include[key];
+    Cube.prototype[key] = value;
+  }
+
+  computeMoveTable = function(context, coord, size) {
+    var apply, cube, i, inner, j, k, m, move, o, p, ref3, results;
+    apply = context === 'corners' ? 'cornerMultiply' : 'edgeMultiply';
+    cube = new Cube;
+    results = [];
+    for (i = m = 0, ref3 = size - 1; 0 <= ref3 ? m <= ref3 : m >= ref3; i = 0 <= ref3 ? ++m : --m) {
+      cube[coord](i);
+      inner = [];
+      for (j = o = 0; o <= 5; j = ++o) {
+        move = Cube.moves[j];
+        for (k = p = 0; p <= 2; k = ++p) {
+          cube[apply](move);
+          inner.push(cube[coord]());
+        }
+        cube[apply](move);
+      }
+      results.push(inner);
+    }
+    return results;
+  };
+
+  mergeURtoDF = (function() {
+    var a, b;
+    a = new Cube;
+    b = new Cube;
+    return function(URtoUL, UBtoDF) {
+      var i, m;
+      a.URtoUL(URtoUL);
+      b.UBtoDF(UBtoDF);
+      for (i = m = 0; m <= 7; i = ++m) {
+        if (a.ep[i] !== -1) {
+          if (b.ep[i] !== -1) {
+            return -1;
+          } else {
+            b.ep[i] = a.ep[i];
+          }
+        }
+      }
+      return b.URtoDF();
+    };
+  })();
+
+  N_TWIST = 2187;
+
+  N_FLIP = 2048;
+
+  N_PARITY = 2;
+
+  N_FRtoBR = 11880;
+
+  N_SLICE1 = 495;
+
+  N_SLICE2 = 24;
+
+  N_URFtoDLF = 20160;
+
+  N_URtoDF = 20160;
+
+  N_URtoUL = 1320;
+
+  N_UBtoDF = 1320;
+
+  Cube.moveTables = {
+    parity: [[1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1], [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]],
+    twist: null,
+    flip: null,
+    FRtoBR: null,
+    URFtoDLF: null,
+    URtoDF: null,
+    URtoUL: null,
+    UBtoDF: null,
+    mergeURtoDF: null
+  };
+
+  moveTableParams = {
+    twist: ['corners', N_TWIST],
+    flip: ['edges', N_FLIP],
+    FRtoBR: ['edges', N_FRtoBR],
+    URFtoDLF: ['corners', N_URFtoDLF],
+    URtoDF: ['edges', N_URtoDF],
+    URtoUL: ['edges', N_URtoUL],
+    UBtoDF: ['edges', N_UBtoDF],
+    mergeURtoDF: []
+  };
+
+  Cube.computeMoveTables = function() {
+    var len, m, name, ref3, scope, size, tableName, tables;
+    tables = 1 <= arguments.length ? slice1.call(arguments, 0) : [];
+    if (tables.length === 0) {
+      tables = (function() {
+        var results;
+        results = [];
+        for (name in moveTableParams) {
+          results.push(name);
+        }
+        return results;
+      })();
+    }
+    for (m = 0, len = tables.length; m < len; m++) {
+      tableName = tables[m];
+      if (this.moveTables[tableName] !== null) {
+        continue;
+      }
+      if (tableName === 'mergeURtoDF') {
+        this.moveTables.mergeURtoDF = (function() {
+          var UBtoDF, URtoUL, o, results;
+          results = [];
+          for (URtoUL = o = 0; o <= 335; URtoUL = ++o) {
+            results.push((function() {
+              var p, results1;
+              results1 = [];
+              for (UBtoDF = p = 0; p <= 335; UBtoDF = ++p) {
+                results1.push(mergeURtoDF(URtoUL, UBtoDF));
+              }
+              return results1;
+            })());
+          }
+          return results;
+        })();
+      } else {
+        ref3 = moveTableParams[tableName], scope = ref3[0], size = ref3[1];
+        this.moveTables[tableName] = computeMoveTable(scope, tableName, size);
+      }
+    }
+    return this;
+  };
+
+  allMoves1 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+
+  nextMoves1 = (function() {
+    var face, lastFace, m, next, o, p, power, results;
+    results = [];
+    for (lastFace = m = 0; m <= 5; lastFace = ++m) {
+      next = [];
+      for (face = o = 0; o <= 5; face = ++o) {
+        if (face !== lastFace && face !== lastFace - 3) {
+          for (power = p = 0; p <= 2; power = ++p) {
+            next.push(face * 3 + power);
+          }
+        }
+      }
+      results.push(next);
+    }
+    return results;
+  })();
+
+  allMoves2 = [0, 1, 2, 4, 7, 9, 10, 11, 13, 16];
+
+  nextMoves2 = (function() {
+    var face, lastFace, len, m, next, o, p, power, powers, results;
+    results = [];
+    for (lastFace = m = 0; m <= 5; lastFace = ++m) {
+      next = [];
+      for (face = o = 0; o <= 5; face = ++o) {
+        if (!(face !== lastFace && face !== lastFace - 3)) {
+          continue;
+        }
+        powers = face === 0 || face === 3 ? [0, 1, 2] : [1];
+        for (p = 0, len = powers.length; p < len; p++) {
+          power = powers[p];
+          next.push(face * 3 + power);
+        }
+      }
+      results.push(next);
+    }
+    return results;
+  })();
+
+  pruning = function(table, index, value) {
+    var pos, shift, slot;
+    pos = index % 8;
+    slot = index >> 3;
+    shift = pos << 2;
+    if (value != null) {
+      table[slot] &= ~(0xF << shift);
+      table[slot] |= value << shift;
+      return value;
+    } else {
+      return (table[slot] & (0xF << shift)) >>> shift;
+    }
+  };
+
+  computePruningTable = function(phase, size, currentCoords, nextIndex) {
+    var current, depth, done, index, len, m, move, moves, next, o, ref3, table, x;
+    table = (function() {
+      var m, ref3, results;
+      results = [];
+      for (x = m = 0, ref3 = Math.ceil(size / 8) - 1; 0 <= ref3 ? m <= ref3 : m >= ref3; x = 0 <= ref3 ? ++m : --m) {
+        results.push(0xFFFFFFFF);
+      }
+      return results;
+    })();
+    if (phase === 1) {
+      moves = allMoves1;
+    } else {
+      moves = allMoves2;
+    }
+    depth = 0;
+    pruning(table, 0, depth);
+    done = 1;
+    while (done !== size) {
+      for (index = m = 0, ref3 = size - 1; 0 <= ref3 ? m <= ref3 : m >= ref3; index = 0 <= ref3 ? ++m : --m) {
+        if (!(pruning(table, index) === depth)) {
+          continue;
+        }
+        current = currentCoords(index);
+        for (o = 0, len = moves.length; o < len; o++) {
+          move = moves[o];
+          next = nextIndex(current, move);
+          if (pruning(table, next) === 0xF) {
+            pruning(table, next, depth + 1);
+            done++;
+          }
+        }
+      }
+      depth++;
+    }
+    return table;
+  };
+
+  Cube.pruningTables = {
+    sliceTwist: null,
+    sliceFlip: null,
+    sliceURFtoDLFParity: null,
+    sliceURtoDFParity: null
+  };
+
+  pruningTableParams = {
+    sliceTwist: [
+      1, N_SLICE1 * N_TWIST, function(index) {
+        return [index % N_SLICE1, index / N_SLICE1 | 0];
+      }, function(current, move) {
+        var newSlice, newTwist, slice, twist;
+        slice = current[0], twist = current[1];
+        newSlice = Cube.moveTables.FRtoBR[slice * 24][move] / 24 | 0;
+        newTwist = Cube.moveTables.twist[twist][move];
+        return newTwist * N_SLICE1 + newSlice;
+      }
+    ],
+    sliceFlip: [
+      1, N_SLICE1 * N_FLIP, function(index) {
+        return [index % N_SLICE1, index / N_SLICE1 | 0];
+      }, function(current, move) {
+        var flip, newFlip, newSlice, slice;
+        slice = current[0], flip = current[1];
+        newSlice = Cube.moveTables.FRtoBR[slice * 24][move] / 24 | 0;
+        newFlip = Cube.moveTables.flip[flip][move];
+        return newFlip * N_SLICE1 + newSlice;
+      }
+    ],
+    sliceURFtoDLFParity: [
+      2, N_SLICE2 * N_URFtoDLF * N_PARITY, function(index) {
+        return [index % 2, (index / 2 | 0) % N_SLICE2, (index / 2 | 0) / N_SLICE2 | 0];
+      }, function(current, move) {
+        var URFtoDLF, newParity, newSlice, newURFtoDLF, parity, slice;
+        parity = current[0], slice = current[1], URFtoDLF = current[2];
+        newParity = Cube.moveTables.parity[parity][move];
+        newSlice = Cube.moveTables.FRtoBR[slice][move];
+        newURFtoDLF = Cube.moveTables.URFtoDLF[URFtoDLF][move];
+        return (newURFtoDLF * N_SLICE2 + newSlice) * 2 + newParity;
+      }
+    ],
+    sliceURtoDFParity: [
+      2, N_SLICE2 * N_URtoDF * N_PARITY, function(index) {
+        return [index % 2, (index / 2 | 0) % N_SLICE2, (index / 2 | 0) / N_SLICE2 | 0];
+      }, function(current, move) {
+        var URtoDF, newParity, newSlice, newURtoDF, parity, slice;
+        parity = current[0], slice = current[1], URtoDF = current[2];
+        newParity = Cube.moveTables.parity[parity][move];
+        newSlice = Cube.moveTables.FRtoBR[slice][move];
+        newURtoDF = Cube.moveTables.URtoDF[URtoDF][move];
+        return (newURtoDF * N_SLICE2 + newSlice) * 2 + newParity;
+      }
+    ]
+  };
+
+  Cube.computePruningTables = function() {
+    var len, m, name, params, tableName, tables;
+    tables = 1 <= arguments.length ? slice1.call(arguments, 0) : [];
+    if (tables.length === 0) {
+      tables = (function() {
+        var results;
+        results = [];
+        for (name in pruningTableParams) {
+          results.push(name);
+        }
+        return results;
+      })();
+    }
+    for (m = 0, len = tables.length; m < len; m++) {
+      tableName = tables[m];
+      if (this.pruningTables[tableName] !== null) {
+        continue;
+      }
+      params = pruningTableParams[tableName];
+      this.pruningTables[tableName] = computePruningTable.apply(null, params);
+    }
+    return this;
+  };
+
+  Cube.initSolver = function() {
+    Cube.computeMoveTables();
+    return Cube.computePruningTables();
+  };
+
+  Cube.prototype.solveUpright = function(maxDepth) {
+    var State, freeStates, moveNames, phase1, phase1search, phase2, phase2search, solution, state, x;
+    if (maxDepth == null) {
+      maxDepth = 22;
+    }
+    moveNames = (function() {
+      var face, faceName, m, o, power, powerName, result;
+      faceName = ['U', 'R', 'F', 'D', 'L', 'B'];
+      powerName = ['', '2', "'"];
+      result = [];
+      for (face = m = 0; m <= 5; face = ++m) {
+        for (power = o = 0; o <= 2; power = ++o) {
+          result.push(faceName[face] + powerName[power]);
+        }
+      }
+      return result;
+    })();
+    State = (function() {
+      function State(cube) {
+        this.parent = null;
+        this.lastMove = null;
+        this.depth = 0;
+        if (cube) {
+          this.init(cube);
+        }
+      }
+
+      State.prototype.init = function(cube) {
+        this.flip = cube.flip();
+        this.twist = cube.twist();
+        this.slice = cube.FRtoBR() / N_SLICE2 | 0;
+        this.parity = cube.cornerParity();
+        this.URFtoDLF = cube.URFtoDLF();
+        this.FRtoBR = cube.FRtoBR();
+        this.URtoUL = cube.URtoUL();
+        this.UBtoDF = cube.UBtoDF();
+        return this;
+      };
+
+      State.prototype.solution = function() {
+        if (this.parent) {
+          return this.parent.solution() + moveNames[this.lastMove] + ' ';
+        } else {
+          return '';
+        }
+      };
+
+      State.prototype.move = function(table, index, move) {
+        return Cube.moveTables[table][index][move];
+      };
+
+      State.prototype.pruning = function(table, index) {
+        return pruning(Cube.pruningTables[table], index);
+      };
+
+      State.prototype.moves1 = function() {
+        if (this.lastMove !== null) {
+          return nextMoves1[this.lastMove / 3 | 0];
+        } else {
+          return allMoves1;
+        }
+      };
+
+      State.prototype.minDist1 = function() {
+        var d1, d2;
+        d1 = this.pruning('sliceFlip', N_SLICE1 * this.flip + this.slice);
+        d2 = this.pruning('sliceTwist', N_SLICE1 * this.twist + this.slice);
+        return max(d1, d2);
+      };
+
+      State.prototype.next1 = function(move) {
+        var next;
+        next = freeStates.pop();
+        next.parent = this;
+        next.lastMove = move;
+        next.depth = this.depth + 1;
+        next.flip = this.move('flip', this.flip, move);
+        next.twist = this.move('twist', this.twist, move);
+        next.slice = this.move('FRtoBR', this.slice * 24, move) / 24 | 0;
+        return next;
+      };
+
+      State.prototype.moves2 = function() {
+        if (this.lastMove !== null) {
+          return nextMoves2[this.lastMove / 3 | 0];
+        } else {
+          return allMoves2;
+        }
+      };
+
+      State.prototype.minDist2 = function() {
+        var d1, d2, index1, index2;
+        index1 = (N_SLICE2 * this.URtoDF + this.FRtoBR) * N_PARITY + this.parity;
+        d1 = this.pruning('sliceURtoDFParity', index1);
+        index2 = (N_SLICE2 * this.URFtoDLF + this.FRtoBR) * N_PARITY + this.parity;
+        d2 = this.pruning('sliceURFtoDLFParity', index2);
+        return max(d1, d2);
+      };
+
+      State.prototype.init2 = function(top) {
+        if (top == null) {
+          top = true;
+        }
+        if (this.parent === null) {
+          return;
+        }
+        this.parent.init2(false);
+        this.URFtoDLF = this.move('URFtoDLF', this.parent.URFtoDLF, this.lastMove);
+        this.FRtoBR = this.move('FRtoBR', this.parent.FRtoBR, this.lastMove);
+        this.parity = this.move('parity', this.parent.parity, this.lastMove);
+        this.URtoUL = this.move('URtoUL', this.parent.URtoUL, this.lastMove);
+        this.UBtoDF = this.move('UBtoDF', this.parent.UBtoDF, this.lastMove);
+        if (top) {
+          return this.URtoDF = this.move('mergeURtoDF', this.URtoUL, this.UBtoDF);
+        }
+      };
+
+      State.prototype.next2 = function(move) {
+        var next;
+        next = freeStates.pop();
+        next.parent = this;
+        next.lastMove = move;
+        next.depth = this.depth + 1;
+        next.URFtoDLF = this.move('URFtoDLF', this.URFtoDLF, move);
+        next.FRtoBR = this.move('FRtoBR', this.FRtoBR, move);
+        next.parity = this.move('parity', this.parity, move);
+        next.URtoDF = this.move('URtoDF', this.URtoDF, move);
+        return next;
+      };
+
+      return State;
+
+    })();
+    solution = null;
+    phase1search = function(state) {
+      var depth, m, ref3, results;
+      depth = 0;
+      results = [];
+      for (depth = m = 1, ref3 = maxDepth; 1 <= ref3 ? m <= ref3 : m >= ref3; depth = 1 <= ref3 ? ++m : --m) {
+        phase1(state, depth);
+        if (solution !== null) {
+          break;
+        }
+        results.push(depth++);
+      }
+      return results;
+    };
+    phase1 = function(state, depth) {
+      var len, m, move, next, ref3, ref4, results;
+      if (depth === 0) {
+        if (state.minDist1() === 0) {
+          if (state.lastMove === null || (ref3 = state.lastMove, indexOf.call(allMoves2, ref3) < 0)) {
+            return phase2search(state);
+          }
+        }
+      } else if (depth > 0) {
+        if (state.minDist1() <= depth) {
+          ref4 = state.moves1();
+          results = [];
+          for (m = 0, len = ref4.length; m < len; m++) {
+            move = ref4[m];
+            next = state.next1(move);
+            phase1(next, depth - 1);
+            freeStates.push(next);
+            if (solution !== null) {
+              break;
+            } else {
+              results.push(void 0);
+            }
+          }
+          return results;
+        }
+      }
+    };
+    phase2search = function(state) {
+      var depth, m, ref3, results;
+      state.init2();
+      results = [];
+      for (depth = m = 1, ref3 = maxDepth - state.depth; 1 <= ref3 ? m <= ref3 : m >= ref3; depth = 1 <= ref3 ? ++m : --m) {
+        phase2(state, depth);
+        if (solution !== null) {
+          break;
+        }
+        results.push(depth++);
+      }
+      return results;
+    };
+    phase2 = function(state, depth) {
+      var len, m, move, next, ref3, results;
+      if (depth === 0) {
+        if (state.minDist2() === 0) {
+          return solution = state.solution();
+        }
+      } else if (depth > 0) {
+        if (state.minDist2() <= depth) {
+          ref3 = state.moves2();
+          results = [];
+          for (m = 0, len = ref3.length; m < len; m++) {
+            move = ref3[m];
+            next = state.next2(move);
+            phase2(next, depth - 1);
+            freeStates.push(next);
+            if (solution !== null) {
+              break;
+            } else {
+              results.push(void 0);
+            }
+          }
+          return results;
+        }
+      }
+    };
+    freeStates = (function() {
+      var m, ref3, results;
+      results = [];
+      for (x = m = 0, ref3 = maxDepth + 1; 0 <= ref3 ? m <= ref3 : m >= ref3; x = 0 <= ref3 ? ++m : --m) {
+        results.push(new State);
+      }
+      return results;
+    })();
+    state = freeStates.pop().init(this);
+    phase1search(state);
+    freeStates.push(state);
+    if (solution.length > 0) {
+      solution = solution.substring(0, solution.length - 1);
+    }
+    return solution;
+  };
+
+  faceNums = {
+    U: 0,
+    R: 1,
+    F: 2,
+    D: 3,
+    L: 4,
+    B: 5
+  };
+
+  faceNames = {
+    0: 'U',
+    1: 'R',
+    2: 'F',
+    3: 'D',
+    4: 'L',
+    5: 'B'
+  };
+
+  Cube.prototype.solve = function(maxDepth) {
+    var clone, len, m, move, ref3, rotation, solution, upright, uprightSolution;
+    if (maxDepth == null) {
+      maxDepth = 22;
+    }
+    clone = this.clone();
+    upright = clone.upright();
+    clone.move(upright);
+    rotation = new Cube().move(upright).center;
+    uprightSolution = clone.solveUpright(maxDepth);
+    solution = [];
+    ref3 = uprightSolution.split(' ');
+    for (m = 0, len = ref3.length; m < len; m++) {
+      move = ref3[m];
+      solution.push(faceNames[rotation[faceNums[move[0]]]]);
+      if (move.length > 1) {
+        solution[solution.length - 1] += move[1];
+      }
+    }
+    return solution.join(' ');
+  };
+
+  Cube.scramble = function() {
+    return Cube.inverse(Cube.random().solve());
+  };
+
+}).call(this);
+
+</script>
+<script>
+/* Cube model helpers. Coordinates: +x right, +y down, +z towards the viewer. */
+(function (root, factory) {
+    'use strict';
+    if (typeof module === 'object' && module.exports) {
+        module.exports = factory(require('./src/cube.js'));
+    } else {
+        root.CubeHelper = factory(root.Cube);
+    }
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (Cube) {
+    'use strict';
+
+    const FACE_KEYS = Object.freeze(['top', 'right', 'front', 'bottom', 'left', 'back']);
+    const LETTERS = 'URFDLB';
+    const ORIGINAL_FACES = Object.freeze({
+        top: Object.freeze(['w','w','w', 'w','w','w', 'w','w','w']),
+        front: Object.freeze(['o','o','o', 'g','o','r', 'g','o','b']),
+        right: Object.freeze(['g','g','g', 'b','g','g', 'o','g','r']),
+        back: Object.freeze(['r','r','r', 'y','r','o', 'y','y','r']),
+        left: Object.freeze(['b','b','b', 'y','b','r', 'b','b','o']),
+        bottom: Object.freeze(['y','b','y', 'y','y','o', 'y','r','g'])
+    });
+    // Correct the single twisted DRB corner in the supplied demonstration state.
+    // Keep ORIGINAL_FACES untouched as an audit copy; expose only this valid start in the UI.
+    const startFaces = Object.fromEntries(FACE_KEYS.map(key => [key, [...ORIGINAL_FACES[key]]]));
+    startFaces.bottom[8] = 'y';
+    startFaces.right[8] = 'g';
+    startFaces.back[6] = 'r';
+    const START_FACES = Object.freeze(Object.fromEntries(FACE_KEYS.map(key => [key, Object.freeze(startFaces[key])])));
+    const DEFAULT_CENTERS = FACE_KEYS.map(key => ORIGINAL_FACES[key][4]);
+    const FACE_NAMES = ['górna', 'prawa', 'przednia', 'dolna', 'lewa', 'tylna'];
+
+    function checkCenters(centers) {
+        if (!Array.isArray(centers) || centers.length !== 6 ||
+            centers.some(color => typeof color !== 'string' || color.length !== 1) ||
+            new Set(centers).size !== 6) {
+            throw new Error('Środki sześciu ścian muszą mieć sześć różnych kolorów.');
+        }
+        return centers;
+    }
+
+    function parity(permutation) {
+        let inversions = 0;
+        for (let i = 0; i < permutation.length; i++) {
+            for (let j = i + 1; j < permutation.length; j++) {
+                if (permutation[i] > permutation[j]) inversions++;
+            }
+        }
+        return inversions % 2;
+    }
+
+    function validateFaces(faces) {
+        if (!faces || typeof faces !== 'object') {
+            throw new Error('Podaj kolory wszystkich sześciu ścian kostki.');
+        }
+        FACE_KEYS.forEach((key, index) => {
+            if (!Array.isArray(faces[key]) || faces[key].length !== 9 ||
+                faces[key].some(color => typeof color !== 'string' || color.length !== 1)) {
+                throw new Error('Ściana ' + FACE_NAMES[index] + ' musi zawierać dokładnie 9 kolorowych pól.');
+            }
+        });
+        const centers = checkCenters(FACE_KEYS.map(key => faces[key][4]));
+        const colorToFace = new Map(centers.map((color, index) => [color, LETTERS[index]]));
+        const counts = new Map(centers.map(color => [color, 0]));
+        let facelets = '';
+        for (const key of FACE_KEYS) {
+            for (const color of faces[key]) {
+                if (!colorToFace.has(color)) {
+                    throw new Error('Kolor pola nie występuje na żadnym środku kostki. Sprawdź wpisane kolory.');
+                }
+                counts.set(color, counts.get(color) + 1);
+                facelets += colorToFace.get(color);
+            }
+        }
+        if ([...counts.values()].some(count => count !== 9)) {
+            throw new Error('Każdy kolor musi występować dokładnie 9 razy. Sprawdź kolory na sześciu ścianach.');
+        }
+        if (!Cube || typeof Cube.fromString !== 'function') {
+            throw new Error('Nie udało się uruchomić biblioteki kostki. Otwórz ponownie kompletny plik aplikacji.');
+        }
+
+        const cube = Cube.fromString(facelets);
+        // cubejs accepts malformed facelet strings; a lossless conversion is mandatory.
+        if (cube.asString() !== facelets) {
+            throw new Error('Nieprawidłowe kolory narożnika lub krawędzi. Sprawdź także orientację zapisanych ścian.');
+        }
+        if (new Set(cube.cp).size !== 8 || new Set(cube.ep).size !== 12) {
+            throw new Error('Niektóre narożniki lub krawędzie występują więcej niż raz. Sprawdź zapis kolorów.');
+        }
+        if (cube.co.reduce((sum, value) => sum + value, 0) % 3 !== 0) {
+            throw new Error('Nieprawidłowy skręt narożników. Tego układu nie da się ułożyć samymi obrotami ścian. Sprawdź zapis kolorów narożników.');
+        }
+        if (cube.eo.reduce((sum, value) => sum + value, 0) % 2 !== 0) {
+            throw new Error('Nieprawidłowe odwrócenie krawędzi. Tego układu nie da się ułożyć samymi obrotami ścian. Sprawdź zapis kolorów krawędzi.');
+        }
+        if (parity(cube.cp) !== parity(cube.ep)) {
+            throw new Error('Nieprawidłowa zamiana narożników lub krawędzi. Tego układu nie da się ułożyć samymi obrotami ścian. Sprawdź zapis kolorów.');
+        }
+        return { facelets, cube };
+    }
+
+    function facesFromString(str, centersArray = DEFAULT_CENTERS) {
+        const centers = checkCenters(centersArray);
+        if (typeof str !== 'string' || !/^[URFDLB]{54}$/.test(str)) {
+            throw new Error('Zapis kostki musi zawierać 54 pola w kolejności U R F D L B.');
+        }
+        const faces = {};
+        FACE_KEYS.forEach((key, faceIndex) => {
+            faces[key] = Array.from(str.slice(faceIndex * 9, faceIndex * 9 + 9),
+                letter => centers[LETTERS.indexOf(letter)]);
+        });
+        return faces;
+    }
+
+    function solvedFaces(centersArray = DEFAULT_CENTERS) {
+        const centers = checkCenters(centersArray);
+        return Object.fromEntries(FACE_KEYS.map((key, index) => [key, Array(9).fill(centers[index])]));
+    }
+
+    function positionForFacelet(faceKey, index) {
+        if (!Number.isInteger(index) || index < 0 || index > 8) {
+            throw new Error('Numer pola musi mieścić się w zakresie 0–8.');
+        }
+        const column = index % 3 - 1;
+        const row = Math.floor(index / 3) - 1;
+        switch (faceKey) {
+            case 'top': return [column, -1, row];
+            case 'right': return [1, row, -column];
+            case 'front': return [column, row, 1];
+            case 'bottom': return [column, 1, -row];
+            case 'left': return [-1, row, column];
+            case 'back': return [-column, row, -1];
+            default: throw new Error('Nieznana ściana kostki.');
+        }
+    }
+
+    function normalForFace(faceKey) {
+        switch (faceKey) {
+            case 'top': return [0, -1, 0];
+            case 'right': return [1, 0, 0];
+            case 'front': return [0, 0, 1];
+            case 'bottom': return [0, 1, 0];
+            case 'left': return [-1, 0, 0];
+            case 'back': return [0, 0, -1];
+            default: throw new Error('Nieznana ściana kostki.');
+        }
+    }
+
+    function moveSpec(code) {
+        if (typeof code !== 'string' || !/^[URFDLB](?:2|')?$/.test(code)) {
+            throw new Error('Nieprawidłowy ruch kostki: ' + String(code));
+        }
+        const specs = {
+            U: ['y', -1, -90], R: ['x', 1, 90], F: ['z', 1, 90],
+            D: ['y', 1, 90], L: ['x', -1, -90], B: ['z', -1, -90]
+        };
+        const [axis, layer, quarterAngle] = specs[code[0]];
+        const factor = code.endsWith('2') ? 2 : code.endsWith("'") ? -1 : 1;
+        return { axis, layer, angle: quarterAngle * factor };
+    }
+
+    function rotateVector(vector, axis, angle) {
+        if (!Array.isArray(vector) || vector.length !== 3 || !vector.every(Number.isFinite) ||
+            !['x', 'y', 'z'].includes(axis) || !Number.isFinite(angle) || angle % 90 !== 0) {
+            throw new Error('Obrót wymaga wektora XYZ, poprawnej osi i wielokrotności 90 stopni.');
+        }
+        const radians = angle * Math.PI / 180;
+        const c = Math.round(Math.cos(radians));
+        const s = Math.round(Math.sin(radians));
+        const [x, y, z] = vector;
+        let rotated;
+        if (axis === 'x') rotated = [x, c * y - s * z, s * y + c * z];
+        if (axis === 'y') rotated = [c * x + s * z, y, -s * x + c * z];
+        if (axis === 'z') rotated = [c * x - s * y, s * x + c * y, z];
+        return rotated.map(value => value === 0 ? 0 : value);
+    }
+
+    return Object.freeze({ FACE_KEYS, LETTERS, ORIGINAL_FACES, START_FACES, validateFaces,
+        facesFromString, solvedFaces, positionForFacelet, normalForFace, moveSpec, rotateVector });
+}));
+
+</script>
+<script>
+/* Exact minimum-change editor for a reachable 3x3 cube, with fixed centers. */
+(function (root, factory) {
+    'use strict';
+    if (typeof module === 'object' && module.exports) {
+        module.exports = factory(require('./src/cube.js'), require('./cube-core.js'));
+    } else {
+        root.LegalCubeEditor = factory(root.Cube, root.CubeHelper);
+    }
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (Cube, H) {
+    'use strict';
+
+    // Zero-based URFDLB indices and piece ordering from cubejs 1.2.0,
+    // src/cube.js: cornerFacelet, edgeFacelet, cornerColor and edgeColor.
+    // An orientation o writes piece color n to slot facelet (n + o) % arity.
+    const CORNER_FACELETS = [
+        [8, 9, 20], [6, 18, 38], [0, 36, 47], [2, 45, 11],
+        [29, 26, 15], [27, 44, 24], [33, 53, 42], [35, 17, 51]
+    ];
+    const CORNER_COLORS = ['URF', 'UFL', 'ULB', 'UBR', 'DFR', 'DLF', 'DBL', 'DRB'];
+    const EDGE_FACELETS = [
+        [5, 10], [7, 19], [3, 37], [1, 46], [32, 16], [28, 25],
+        [30, 43], [34, 52], [23, 12], [21, 41], [50, 39], [48, 14]
+    ];
+    const EDGE_COLORS = ['UR', 'UF', 'UL', 'UB', 'DR', 'DF', 'DL', 'DB', 'FR', 'FL', 'BL', 'BR'];
+    const IMPOSSIBLE = 255;
+    const POPCOUNT = new Uint8Array(1 << 12);
+    for (let mask = 1; mask < POPCOUNT.length; mask++) {
+        POPCOUNT[mask] = POPCOUNT[mask >>> 1] + (mask & 1);
+    }
+
+    /**
+     * Assign each piece exactly once to the next slot (popcount(mask)).
+     * State: used-piece mask, orientation sum modulo arity, permutation parity.
+     * Costs are literal changed facelets. This enumerates every possible assignment
+     * while merging equivalent prefixes, so each returned parity cost is exact.
+     */
+    function assignPieces(before, target, required, facelets, colors) {
+        const count = facelets.length;
+        const arity = facelets[0].length;
+        const fullMask = (1 << count) - 1;
+        const stride = arity * 2;
+        const costs = new Uint8Array(count * count * arity);
+        for (let slot = 0; slot < count; slot++) {
+            for (let piece = 0; piece < count; piece++) {
+                for (let orientation = 0; orientation < arity; orientation++) {
+                    let cost = 0;
+                    for (let n = 0; n < arity; n++) {
+                        const destination = facelets[slot][(n + orientation) % arity];
+                        const color = colors[piece][n];
+                        if (destination === target && color !== required) {
+                            cost = IMPOSSIBLE;
+                            break;
+                        }
+                        if (before[destination] !== color) cost++;
+                    }
+                    costs[(slot * count + piece) * arity + orientation] = cost;
+                }
             }
         }
 
-        function executeNextMove() {
-            if (isAnimating || currentMoveIdx >= solutionMoves.length) return;
-            document.getElementById('btn-execute').disabled = true;
-            animateMove(solutionMoves[currentMoveIdx], () => {
-                currentMoveIdx++;
-                updateDescription();
-                document.getElementById('btn-execute').disabled = false;
-            });
+        const distance = new Uint8Array((fullMask + 1) * stride);
+        distance.fill(IMPOSSIBLE);
+        const parentChoice = new Uint8Array(distance.length);
+        parentChoice.fill(IMPOSSIBLE);
+        distance[0] = 0;
+        // Adding a bit always increases the mask, so numerical mask order is
+        // already a topological ordering of this acyclic assignment graph.
+        for (let mask = 0; mask < fullMask; mask++) {
+            const slot = POPCOUNT[mask];
+            const base = mask * stride;
+            for (let piece = 0; piece < count; piece++) {
+                const bit = 1 << piece;
+                if (mask & bit) continue;
+                const nextBase = (mask | bit) * stride;
+                const inversion = POPCOUNT[mask >>> (piece + 1)] & 1;
+                const costBase = (slot * count + piece) * arity;
+                for (let orientation = 0; orientation < arity; orientation++) {
+                    const stickerCost = costs[costBase + orientation];
+                    if (stickerCost === IMPOSSIBLE) continue;
+                    for (let sum = 0; sum < arity; sum++) {
+                        const nextSum = (sum + orientation) % arity;
+                        for (let parity = 0; parity < 2; parity++) {
+                            const previous = distance[base + sum * 2 + parity];
+                            if (previous === IMPOSSIBLE) continue;
+                            const nextState = nextBase + nextSum * 2 + (parity ^ inversion);
+                            const candidate = previous + stickerCost;
+                            // Fixed iteration order and strict comparison break ties deterministically.
+                            if (candidate < distance[nextState]) {
+                                distance[nextState] = candidate;
+                                parentChoice[nextState] = piece * arity + orientation;
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        function resetAll() {
-            document.getElementById('start-controls').style.display = 'flex';
-            document.getElementById('execute-controls').style.display = 'none';
-            document.getElementById('step-description').innerHTML = "Kliknij \"Analizuj\", aby komputer rozwiązał Twoją kostkę.";
-            document.getElementById('btn-execute').style.display = 'none';
-            initCube(initialFaces);
+        return [0, 1].map(finalParity => {
+            const cost = distance[fullMask * stride + finalParity];
+            if (cost === IMPOSSIBLE) return null;
+            const permutation = new Array(count);
+            const orientations = new Array(count);
+            let mask = fullMask;
+            let sum = 0;
+            let parity = finalParity;
+            for (let slot = count - 1; slot >= 0; slot--) {
+                const choice = parentChoice[mask * stride + sum * 2 + parity];
+                const piece = Math.floor(choice / arity);
+                const orientation = choice % arity;
+                permutation[slot] = piece;
+                orientations[slot] = orientation;
+                mask ^= 1 << piece;
+                sum = (sum - orientation + arity) % arity;
+                parity ^= POPCOUNT[mask >>> (piece + 1)] & 1;
+            }
+            return { cost, permutation, orientations };
+        });
+    }
+
+    function edit(faces, faceKey, index, color) {
+        if (!H.FACE_KEYS.includes(faceKey) || !Number.isInteger(index) || index < 0 || index > 8) {
+            throw new Error('Wybierz istniejącą ścianę i pole o numerze od 0 do 8.');
+        }
+        const checked = H.validateFaces(faces);
+        const centers = H.FACE_KEYS.map(key => faces[key][4]);
+        const colorIndex = centers.indexOf(color);
+        if (typeof color !== 'string' || colorIndex === -1) {
+            throw new Error('Wybierz jeden z sześciu kolorów środków kostki.');
+        }
+        if (index === 4 && faces[faceKey][index] !== color) {
+            throw new Error('Środki wyznaczają stałe kolory ścian i nie mogą być zmieniane.');
+        }
+        if (faces[faceKey][index] === color) {
+            return { faces: H.facesFromString(checked.facelets, centers), cube: checked.cube,
+                facelets: checked.facelets, changes: [], changedCount: 0 };
         }
 
-        initCube(initialFaces);
-    </script>
+        const target = H.FACE_KEYS.indexOf(faceKey) * 9 + index;
+        const required = H.LETTERS[colorIndex];
+        const corners = assignPieces(checked.facelets, target, required, CORNER_FACELETS, CORNER_COLORS);
+        const edges = assignPieces(checked.facelets, target, required, EDGE_FACELETS, EDGE_COLORS);
+        let bestParity = -1;
+        let bestCost = IMPOSSIBLE;
+        for (let parity = 0; parity < 2; parity++) {
+            if (!corners[parity] || !edges[parity]) continue;
+            const cost = corners[parity].cost + edges[parity].cost;
+            if (cost < bestCost) {
+                bestCost = cost;
+                bestParity = parity;
+            }
+        }
+        if (bestParity < 0) {
+            throw new Error('Nie udało się dobrać poprawnego układu kostki dla tego koloru.');
+        }
+        const cube = new Cube();
+        cube.cp = corners[bestParity].permutation;
+        cube.co = corners[bestParity].orientations;
+        cube.ep = edges[bestParity].permutation;
+        cube.eo = edges[bestParity].orientations;
+        const resultFacelets = cube.asString();
+        const resultFaces = H.facesFromString(resultFacelets, centers);
+        const changes = [];
+        for (const face of H.FACE_KEYS) for (let i = 0; i < 9; i++) {
+            if (faces[face][i] !== resultFaces[face][i]) {
+                changes.push({ face, index: i, before: faces[face][i], after: resultFaces[face][i] });
+            }
+        }
+        return { faces: resultFaces, cube, facelets: resultFacelets,
+            changes, changedCount: changes.length };
+    }
+
+    return Object.freeze({ edit });
+}));
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const H = window.CubeHelper;
+  const editor = window.LegalCubeEditor;
+  const $ = id => document.getElementById(id);
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const names = { top: 'górną', right: 'prawą', front: 'przednią', bottom: 'dolną', left: 'lewą', back: 'tylną' };
+  const labels = ['U · Góra', 'R · Prawa', 'F · Przód', 'D · Dół', 'L · Lewa', 'B · Tył'];
+  const colorNames = { w: 'biały', y: 'żółty', r: 'czerwony', o: 'pomarańczowy', b: 'niebieski', g: 'zielony' };
+  const colorLetters = { w: 'W', y: 'Y', r: 'R', o: 'O', b: 'B', g: 'G' };
+  const DURATION = 360;
+  let inputFaces = clone(H.START_FACES);
+  let displayedFaces = clone(inputFaces);
+  let centers = H.FACE_KEYS.map(key => inputFaces[key][4]);
+  let model = H.validateFaces(inputFaces).cube;
+  let mode = 'editing';
+  let selectedColor = 'w';
+  let source = 'start';
+  let moves = [];
+  let moveIndex = 0;
+  let generation = 0;
+  let worker = null;
+  let solveTimer = null;
+  let animation = null;
+  let cubies = [];
+  let editHistory = [];
+  let lastChanges = [];
+  let editedField = null;
+  let editNotice = 'Układ jest poprawny. Środki ścian pozostają stałe.';
+
+  function setMessage(text, kind = '') {
+    $('step-description').textContent = text;
+    $('step-description').dataset.kind = kind;
+  }
+
+  function drawCube() {
+    const root = $('cube-container');
+    root.replaceChildren();
+    cubies = [];
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+      if (x === 0 && y === 0 && z === 0) continue;
+      const el = document.createElement('div');
+      el.className = 'cubie';
+      el.dataset.position = [x, y, z].join(',');
+      el.style.transform = `translate3d(${x * 58}px, ${y * 58}px, ${z * 58}px)`;
+      for (const face of H.FACE_KEYS) {
+        const faceEl = document.createElement('div');
+        const index = Array.from({ length: 9 }, (_, i) => i).find(i => H.positionForFacelet(face, i).every((n, axis) => n === [x, y, z][axis]));
+        const color = index === undefined ? '' : displayedFaces[face][index];
+        faceEl.className = `cubie-face ${face} ${color}`;
+        faceEl.dataset.face = face;
+        faceEl.dataset.color = color;
+        if (lastChanges.some(change => change.face === face && change.index === index)) faceEl.dataset.changed = 'true';
+        el.append(faceEl);
+      }
+      root.append(el);
+      cubies.push({ el, position: [x, y, z] });
+    }
+  }
+
+  function renderEditor() {
+    const editable = mode === 'editing' || mode === 'error';
+    $('palette').replaceChildren();
+    for (const [color, name] of Object.entries(colorNames)) {
+      const button = document.createElement('button');
+      button.className = color;
+      button.textContent = colorLetters[color];
+      button.setAttribute('aria-label', name);
+      button.setAttribute('aria-pressed', String(selectedColor === color));
+      button.disabled = !editable;
+      button.onclick = () => { selectedColor = color; renderEditor(); };
+      $('palette').append(button);
+    }
+    $('faces').replaceChildren();
+    H.FACE_KEYS.forEach((face, faceIndex) => {
+      const section = document.createElement('div');
+      section.className = 'face';
+      const title = document.createElement('div');
+      title.className = 'face-title';
+      title.textContent = labels[faceIndex];
+      const grid = document.createElement('div');
+      grid.className = 'face-grid';
+      grid.setAttribute('role', 'group');
+      grid.setAttribute('aria-label', labels[faceIndex]);
+      displayedFaces[face].forEach((color, index) => {
+        const button = document.createElement('button');
+        button.className = `sticker ${color}`;
+        button.dataset.face = face;
+        button.dataset.index = index;
+        button.dataset.color = color;
+        button.textContent = index === 4 ? H.LETTERS[faceIndex] : colorLetters[color];
+        button.setAttribute('aria-label', `${labels[faceIndex]}, pole ${index + 1}, ${colorNames[color]}${index === 4 ? ', stały środek' : ''}`);
+        button.disabled = !editable || index === 4;
+        if (lastChanges.some(change => change.face === face && change.index === index)) {
+          button.dataset.change = editedField && editedField.face === face && editedField.index === index ? 'target' : 'auto';
+        }
+        button.onclick = () => editSticker(face, index, selectedColor);
+        grid.append(button);
+      });
+      section.append(title, grid);
+      $('faces').append(section);
+    });
+    $('edit-hint').textContent = editable
+      ? 'Wybierz kolor i pole. Pozostałe pola dopasują się automatycznie, aby kostkę zawsze dało się ułożyć.'
+      : 'Siatki pokazują aktualny stan kostki. Aby zmienić kolory początkowe, wybierz „Zacznij od nowa”.';
+    $('edit-notice').textContent = editable ? editNotice : 'Wszystkie ściany i model 3D pokazują ten sam poprawny układ.';
+    $('btn-undo-edit').disabled = !editable || editHistory.length === 0;
+  }
+
+  function editSticker(face, index, color) {
+    if (mode !== 'editing' && mode !== 'error') return;
+    // Work on a validated candidate and commit all faces atomically.
+    // The chosen sticker is a hard constraint; the rest changes as little as possible.
+    const result = editor.edit(inputFaces, face, index, color);
+    if (result.changedCount === 0) {
+      editNotice = 'To pole ma już wybrany kolor. Układ pozostaje poprawny.';
+      $('edit-notice').textContent = editNotice;
+      return;
+    }
+    const verified = H.validateFaces(result.faces);
+    editHistory.push({ faces: clone(inputFaces), source });
+    if (editHistory.length > 100) editHistory.shift();
+    inputFaces = clone(result.faces);
+    displayedFaces = clone(inputFaces);
+    model = verified.cube;
+    mode = 'editing';
+    source = 'custom';
+    moves = [];
+    moveIndex = 0;
+    lastChanges = result.changes;
+    editedField = { face, index };
+    const otherCount = result.changedCount - 1;
+    editNotice = `Wybrany kolor ustawiony. Dostosowane pozostałe pola: ${otherCount}. Podświetlone pola zmieniły się razem. Układ jest poprawny.`;
+    setMessage('Własny układ jest gotowy. Kliknij „Analizuj i generuj plan”, aby go ułożyć.');
+    render();
+    document.querySelector(`#faces [data-face="${face}"][data-index="${index}"]`).focus({ preventScroll: true });
+  }
+
+  function undoEdit() {
+    if ((mode !== 'editing' && mode !== 'error') || !editHistory.length) return;
+    const previous = editHistory.pop();
+    const verified = H.validateFaces(previous.faces);
+    inputFaces = clone(previous.faces);
+    displayedFaces = clone(inputFaces);
+    model = verified.cube;
+    source = previous.source;
+    mode = 'editing';
+    moves = [];
+    moveIndex = 0;
+    lastChanges = [];
+    editedField = null;
+    editNotice = 'Cofnięto całą zmianę na wszystkich ścianach. Układ jest poprawny.';
+    setMessage('Przywrócono poprzedni układ. Możesz go dalej zmieniać lub ułożyć.');
+    render();
+  }
+
+  function renderControls() {
+    const editable = mode === 'editing' || mode === 'error';
+    document.body.dataset.mode = mode;
+    $('btn-analyze').hidden = !editable && mode !== 'solving';
+    $('btn-analyze').disabled = mode === 'solving';
+    $('btn-analyze').textContent = mode === 'solving' ? 'Obliczanie rozwiązania…' : 'Analizuj i generuj plan';
+    $('btn-execute').hidden = mode !== 'ready' && mode !== 'animating';
+    $('btn-execute').disabled = mode === 'animating';
+    $('btn-execute').textContent = `Wykonaj ruch ${moveIndex + 1}`;
+    $('btn-reset').hidden = editable;
+    $('btn-reset').textContent = mode === 'solving' ? 'Anuluj obliczenia' : 'Zacznij od nowa';
+    for (const [id, value] of [['btn-example', 'example'], ['btn-original', 'start'], ['btn-solved', 'solved']]) {
+      $(id).disabled = !editable;
+      $(id).setAttribute('aria-pressed', String(source === value));
+    }
+    $('source-label').textContent = { example: 'Drugi przykład do nauki', start: 'Kostka startowa', solved: 'Układ początkowo ułożony', custom: 'Własny układ kolorów' }[source];
+    $('plan-details').hidden = !moves.length;
+    $('plan').replaceChildren();
+    moves.forEach((move, index) => {
+      const chip = document.createElement('span');
+      chip.textContent = move;
+      if (index < moveIndex) chip.className = 'done';
+      if (index === moveIndex) chip.setAttribute('aria-current', 'step');
+      $('plan').append(chip, ' ');
+    });
+  }
+
+  function render() {
+    drawCube();
+    renderEditor();
+    renderControls();
+    $('orientation').textContent = `Góra U: ${colorNames[centers[0]]} · Przód F: ${colorNames[centers[2]]}`;
+  }
+
+  function stopWorker() {
+    clearTimeout(solveTimer);
+    solveTimer = null;
+    if (worker) worker.terminate();
+    worker = null;
+  }
+
+  function cancelAnimation() {
+    if (!animation) return;
+    clearTimeout(animation.timer);
+    cancelAnimationFrame(animation.frame);
+    animation = null;
+  }
+
+  function resetAll() {
+    generation++;
+    stopWorker();
+    cancelAnimation();
+    mode = 'editing';
+    moves = [];
+    moveIndex = 0;
+    model = H.validateFaces(inputFaces).cube;
+    lastChanges = [];
+    editedField = null;
+    editNotice = 'Układ jest poprawny. Środki ścian pozostają stałe.';
+    displayedFaces = clone(inputFaces);
+    setMessage('Kliknij „Analizuj i generuj plan”, aby sprawdzić kolory i znaleźć rozwiązanie.');
+    render();
+  }
+
+  function loadFaces(faces, message, newSource = 'custom') {
+    // Invalid imports cannot replace a valid visible cube.
+    H.validateFaces(faces);
+    source = newSource;
+    inputFaces = clone(faces);
+    centers = H.FACE_KEYS.map(key => inputFaces[key][4]);
+    editHistory = [];
+    resetAll();
+    if (message) setMessage(message);
+  }
+
+  function fail(error) {
+    mode = 'error';
+    moves = [];
+    moveIndex = 0;
+    setMessage(error.message || String(error), 'error');
+    renderControls();
+    renderEditor();
+  }
+
+  function updateDescription() {
+    if (moveIndex >= moves.length) {
+      if (!model || !model.isSolved()) {
+        fail(new Error('Weryfikacja końcowa nie powiodła się. Wczytaj układ ponownie.'));
+        return;
+      }
+      mode = 'solved';
+      setMessage(moves.length ? 'Gotowe — kostka w aplikacji jest ułożona. Porównaj wszystkie sześć ścian z fizyczną kostką.' : 'Ta kostka jest już ułożona. Nie trzeba wykonywać żadnych ruchów.', 'success');
+    } else {
+      const move = moves[moveIndex];
+      const face = H.FACE_KEYS[H.LETTERS.indexOf(move[0])];
+      const direction = move.endsWith('2') ? 'o 180° (pół obrotu)' : move.endsWith("'") ? 'o 90° przeciwnie do ruchu wskazówek zegara' : 'o 90° zgodnie z ruchem wskazówek zegara';
+      const info = $('step-description');
+      info.replaceChildren();
+      info.dataset.kind = '';
+      const count = document.createElement('strong');
+      count.textContent = `Ruch ${moveIndex + 1} z ${moves.length}`;
+      const code = document.createElement('span');
+      code.className = 'move-highlight';
+      code.textContent = move;
+      const desc = document.createElement('div');
+      desc.className = 'move-caption';
+      desc.textContent = `Obróć ${names[face]} ścianę ${direction}, patrząc prosto na nią.`;
+      info.append(count, code, desc);
+    }
+    renderControls();
+  }
+
+  function ensureWorker() {
+    if (worker) return worker;
+    const source = $('cube-library').textContent + '\n' + $('solver-library').textContent + `
+      let initialized = false;
+      self.onmessage = event => {
+        try {
+          if (!initialized) { Cube.initSolver(); initialized = true; }
+          const cube = Cube.fromString(event.data.facelets);
+          const solution = cube.solve();
+          self.postMessage({ id: event.data.id, solution });
+        } catch (error) {
+          self.postMessage({ id: event.data.id, error: error.message || String(error) });
+        }
+      };
+    `;
+    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    try { worker = new Worker(url); }
+    finally { URL.revokeObjectURL(url); }
+    return worker;
+  }
+
+  function generateFullPlan() {
+    if (mode !== 'editing' && mode !== 'error') return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    let result;
+    try { result = H.validateFaces(inputFaces); }
+    catch (error) { fail(error); return; }
+    model = result.cube;
+    lastChanges = [];
+    editedField = null;
+    drawCube();
+    moves = [];
+    moveIndex = 0;
+    if (model.isSolved()) { updateDescription(); renderEditor(); return; }
+    mode = 'solving';
+    setMessage('Szukam rozwiązania… Pierwsze obliczenie może potrwać kilka sekund. Możesz je anulować.');
+    renderControls();
+    renderEditor();
+    const id = ++generation;
+    try {
+      const activeWorker = ensureWorker();
+      activeWorker.onmessage = event => {
+        if (event.data.id !== generation || mode !== 'solving') return;
+        clearTimeout(solveTimer);
+        solveTimer = null;
+        try {
+          if (event.data.error) throw new Error(event.data.error);
+          if (typeof event.data.solution !== 'string') throw new Error('Solver zwrócił nieprawidłową odpowiedź.');
+          const solution = event.data.solution.trim();
+          const candidate = solution ? solution.split(/\s+/) : [];
+          if (!candidate.length || candidate.some(move => !/^[URFDLB](?:2|')?$/.test(move))) throw new Error('Nie udało się wyznaczyć poprawnej sekwencji ruchów.');
+          const check = model.clone().move(solution);
+          if (!check.isSolved()) throw new Error('Wyznaczone ruchy nie układają tego stanu. Sprawdź kolory.');
+          moves = candidate;
+          mode = 'ready';
+          updateDescription();
+        } catch (error) { stopWorker(); fail(error); }
+      };
+      activeWorker.onerror = event => {
+        event.preventDefault();
+        if (id !== generation) return;
+        stopWorker();
+        fail(new Error('Nie udało się uruchomić obliczeń. Otwórz plik w aktualnej przeglądarce Chrome, Firefox lub Edge.'));
+      };
+      solveTimer = setTimeout(() => {
+        if (id !== generation) return;
+        stopWorker();
+        fail(new Error('Obliczenia przekroczyły 60 sekund. Spróbuj ponownie lub użyj innej przeglądarki.'));
+      }, 60000);
+      activeWorker.postMessage({ id, facelets: result.facelets });
+    } catch (error) {
+      stopWorker();
+      fail(new Error('Przeglądarka nie uruchomiła solvera: ' + error.message));
+    }
+  }
+
+  function executeNextMove() {
+    if (mode !== 'ready' || moveIndex >= moves.length) return;
+    const move = moves[moveIndex];
+    const spec = H.moveSpec(move);
+    const axisIndex = { x: 0, y: 1, z: 2 }[spec.axis];
+    const layer = cubies.filter(cubie => cubie.position[axisIndex] === spec.layer);
+    const token = generation;
+    mode = 'animating';
+    renderControls();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = reduced ? 0 : DURATION;
+    const finish = () => {
+      if (!animation || token !== generation) return;
+      cancelAnimation();
+      model.move(move);
+      displayedFaces = H.facesFromString(model.asString(), centers);
+      moveIndex++;
+      mode = 'ready';
+      render();
+      updateDescription();
+    };
+    animation = { timer: null, frame: null, elapsed: 0, finish };
+    for (const cubie of layer) {
+      const [x, y, z] = cubie.position;
+      cubie.el.style.transform = `rotate${spec.axis.toUpperCase()}(0deg) translate3d(${x * 58}px, ${y * 58}px, ${z * 58}px)`;
+    }
+    $('cube-container').getBoundingClientRect();
+    animation.frame = requestAnimationFrame(() => {
+      if (!animation || token !== generation) return;
+      for (const cubie of layer) {
+        const [x, y, z] = cubie.position;
+        cubie.el.style.transition = `transform ${duration}ms ease-in-out`;
+        cubie.el.style.transform = `rotate${spec.axis.toUpperCase()}(${spec.angle}deg) translate3d(${x * 58}px, ${y * 58}px, ${z * 58}px)`;
+      }
+      animation.timer = setTimeout(finish, duration + 30);
+    });
+  }
+
+  $('btn-analyze').onclick = generateFullPlan;
+  $('btn-execute').onclick = executeNextMove;
+  $('btn-reset').onclick = resetAll;
+  $('btn-undo-edit').onclick = undoEdit;
+  function loadStart() {
+    loadFaces(H.START_FACES, 'Kliknij „Analizuj i generuj plan”, aby rozpocząć układanie tej kostki.', 'start');
+  }
+  $('btn-original').onclick = loadStart;
+  $('btn-solved').onclick = () => loadFaces(H.solvedFaces(centers), 'Kostka ułożona. Możesz teraz wpisać kolory swojej kostki.', 'solved');
+  function loadExample() {
+    const example = new Cube().move("R U F2 L' D B2 R2 U' F D2 L B'");
+    loadFaces(H.facesFromString(example.asString(), centers), 'Przykład gotowy do ułożenia. Kliknij „Analizuj i generuj plan”. Własne kolory możesz wpisać poniżej.', 'example');
+  }
+  $('btn-example').onclick = loadExample;
+
+  window.render_game_to_text = () => JSON.stringify({
+    mode, source, moveIndex, totalMoves: moves.length, nextMove: moves[moveIndex] || null,
+    facelets: model ? model.asString() : null, colors: displayedFaces,
+    solved: !!model && model.isSolved(),
+    editHistoryLength: editHistory.length, changedFields: lastChanges,
+    coordinates: 'x: prawo; y: dół; z: przód. Kolejność ścian URFDLB.',
+    message: $('step-description').textContent
+  });
+  window.advanceTime = async ms => {
+    if (animation) {
+      animation.elapsed += ms;
+      if (animation.elapsed >= DURATION + 30) animation.finish();
+    }
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  };
+  window.cubeApp = Object.freeze({ loadFaces, resetAll, generateFullPlan, executeNextMove, editSticker, undoEdit });
+  loadStart();
+})();
+
+</script>
 </body>
 </html>
