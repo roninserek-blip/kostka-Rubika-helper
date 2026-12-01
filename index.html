@@ -3,134 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Master Solver 3D - Działający Algorytm</title>
-    <!-- Ładujemy bibliotekę cubejs -->
+    <title>Master Solver 3D - Poprawiony</title>
     <script src="https://cdn.jsdelivr.net/npm/cubejs@1.2.0/lib/cube.min.js"></script>
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #121212;
-            color: #fff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px;
-            margin: 0;
-            overflow-x: hidden;
-        }
-        h1 { color: #fca311; text-align: center; margin-bottom: 5px; font-size: 22px;}
-        
-        .scene {
-            width: 240px;
-            height: 240px;
-            margin: 40px 0; 
-            perspective: 1200px;
-            position: relative;
-        }
-        
-        .cube-container {
-            width: 100%;
-            height: 100%;
-            position: relative;
-            transform-style: preserve-3d;
-            transform: rotateX(-20deg) rotateY(-35deg);
-        }
-
-        .cubie {
-            position: absolute;
-            width: 60px;
-            height: 60px;
-            left: 30px;
-            top: 30px;
-            transform-style: preserve-3d;
-            transition: transform 0.3s ease-in-out;
-        }
-
-        .cubie-face {
-            position: absolute;
-            width: 60px;
-            height: 60px;
-            background: #1a1a1a;
-            border: 2px solid #000;
-            border-radius: 6px;
-            box-sizing: border-box;
-            box-shadow: inset 0 0 8px rgba(0,0,0,0.8);
-            backface-visibility: hidden; 
-        }
-
-        .front  { transform: rotateY(0deg) translateZ(30px); }
-        .back   { transform: rotateY(180deg) translateZ(30px); }
-        .right  { transform: rotateY(90deg) translateZ(30px); }
-        .left   { transform: rotateY(-90deg) translateZ(30px); }
-        .top    { transform: rotateX(90deg) translateZ(30px); }
-        .bottom { transform: rotateX(-90deg) translateZ(30px); }
-
-        .w { background-color: #f2f2f2; border-color: #ddd; }
-        .y { background-color: #ffd500; border-color: #ccaa00; }
-        .r { background-color: #c41e3a; border-color: #99162c; }
-        .o { background-color: #ff5800; border-color: #cc4600; }
-        .b { background-color: #0051ba; border-color: #003d8c; }
-        .g { background-color: #009e60; border-color: #007a4a; }
-
-        .container {
-            background: #1e1e24;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
-            max-width: 600px;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .step-info {
-            text-align: center;
-            font-size: 16px;
-            min-height: 100px;
-            margin-bottom: 20px;
-            line-height: 1.6;
-            background: #2a2a35;
-            padding: 15px;
-            border-radius: 8px;
-        }
-        
-        .move-highlight {
-            font-size: 22px;
-            color: #00ffcc;
-            font-weight: bold;
-            display: block;
-            margin-top: 10px;
-            text-transform: uppercase;
-        }
-
-        .controls {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-top: 15px;
-        }
-        button {
-            padding: 15px 20px;
-            font-size: 16px;
-            cursor: pointer;
-            background-color: #fca311;
-            border: none;
-            border-radius: 6px;
-            font-weight: bold;
-            color: #1e1e24;
-            transition: transform 0.1s;
-        }
-        button:hover { background-color: #ffb733; }
-        button:active { transform: scale(0.95); }
-        button:disabled { background-color: #555; color: #888; cursor: not-allowed; }
-        
-        .exec-btn { background-color: #4CAF50; color: white; width: 100%; font-size: 18px; }
-        .reset-btn { background-color: #c41e3a; color: white; display: none; width: 100%; }
+        body { font-family: 'Segoe UI', sans-serif; background: #121212; color: #fff; display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        h1 { color: #fca311; font-size: 22px;}
+        .scene { width: 240px; height: 240px; margin: 40px 0; perspective: 1200px; position: relative; }
+        .cube-container { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(-35deg); }
+        .cubie { position: absolute; width: 60px; height: 60px; left: 30px; top: 30px; transform-style: preserve-3d; transition: transform 0.3s ease-in-out; }
+        .cubie-face { position: absolute; width: 60px; height: 60px; background: #1a1a1a; border: 2px solid #000; border-radius: 6px; box-sizing: border-box; backface-visibility: hidden; }
+        .front { transform: rotateY(0deg) translateZ(30px); } .back { transform: rotateY(180deg) translateZ(30px); }
+        .right { transform: rotateY(90deg) translateZ(30px); } .left { transform: rotateY(-90deg) translateZ(30px); }
+        .top { transform: rotateX(90deg) translateZ(30px); } .bottom { transform: rotateX(-90deg) translateZ(30px); }
+        .w { background-color: #f2f2f2; } .y { background-color: #ffd500; } .r { background-color: #c41e3a; }
+        .o { background-color: #ff5800; } .b { background-color: #0051ba; } .g { background-color: #009e60; }
+        .container { background: #1e1e24; padding: 20px; border-radius: 12px; max-width: 600px; width: 100%; box-sizing: border-box; }
+        .step-info { text-align: center; font-size: 16px; min-height: 100px; margin-bottom: 20px; line-height: 1.6; background: #2a2a35; padding: 15px; border-radius: 8px; }
+        .move-highlight { font-size: 22px; color: #00ffcc; font-weight: bold; display: block; margin-top: 10px; text-transform: uppercase; }
+        .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
+        button { padding: 15px 20px; font-size: 16px; cursor: pointer; background: #fca311; border: none; border-radius: 6px; font-weight: bold; color: #1e1e24; }
+        button:disabled { background: #555; color: #888; cursor: not-allowed; }
+        .exec-btn { background: #4CAF50; color: white; width: 100%; font-size: 18px; display: none; }
+        .reset-btn { background: #c41e3a; color: white; display: none; width: 100%; }
     </style>
 </head>
 <body>
 
-    <h1>Master Solver (Poprawiony)</h1>
+    <h1>Master Solver (Poprawione Mapowanie)</h1>
     
     <div class="scene">
         <div class="cube-container" id="cube-container"></div>
@@ -138,7 +37,7 @@
 
     <div class="container">
         <div class="step-info" id="step-description">
-            Kliknij "Generuj Plan", aby komputer matematycznie rozwiązał Twoją kostkę.
+            Kliknij "Analizuj", aby komputer rozwiązał Twoją kostkę.
         </div>
 
         <div class="controls" id="start-controls">
@@ -152,14 +51,14 @@
     </div>
 
     <script>
-        // TWOJE KOLORY ZE ZDJĘĆ
+        // TWOJE KOLORY
         const initialFaces = {
-            top:    ['w','w','w', 'w','w','w', 'w','w','w'], 
-            front:  ['o','o','o', 'g','o','r', 'g','o','b'], 
-            right:  ['g','g','g', 'b','g','g', 'o','g','r'], 
-            back:   ['r','r','r', 'g','r','o', 'y','y','r'], 
-            left:   ['b','b','b', 'y','b','r', 'b','b','o'], 
-            bottom: ['y','b','y', 'y','y','o', 'y','r','g']  
+            top:    ['w','w','w', 'w','w','w', 'w','w','w'],
+            front:  ['o','o','o', 'g','o','r', 'g','o','b'],
+            right:  ['g','g','g', 'b','g','g', 'o','g','r'],
+            back:   ['r','r','r', 'y','r','o', 'y','y','r'],
+            left:   ['b','b','b', 'y','b','r', 'b','b','o'],
+            bottom: ['y','b','y', 'y','y','o', 'y','r','g']
         };
 
         const cubeContainer = document.getElementById('cube-container');
@@ -168,7 +67,6 @@
         let solutionMoves = [];
         let currentMoveIdx = 0;
 
-        // --- GENEROWANIE KOSTKI 3D ---
         function initCube(facesData) {
             cubeContainer.innerHTML = ''; 
             cubies = [];
@@ -176,10 +74,8 @@
                 for (let y = -1; y <= 1; y++) {
                     for (let z = -1; z <= 1; z++) {
                         if (x === 0 && y === 0 && z === 0) continue;
-
                         const cubieEl = document.createElement('div');
                         cubieEl.className = 'cubie';
-                        
                         let colors = {
                             top: y === -1 ? facesData.top[(x+1) + (z+1)*3] : null,
                             bottom: y === 1 ? facesData.bottom[(x+1) + (1-z)*3] : null,
@@ -188,57 +84,48 @@
                             right: x === 1 ? facesData.right[(1-z) + (y+1)*3] : null,
                             left: x === -1 ? facesData.left[(z+1) + (y+1)*3] : null
                         };
-
                         ['front', 'back', 'right', 'left', 'top', 'bottom'].forEach(faceName => {
                             const faceEl = document.createElement('div');
-                            const colorClass = colors[faceName] ? colors[faceName] : ''; 
-                            faceEl.className = `cubie-face ${faceName} ${colorClass}`;
+                            faceEl.className = `cubie-face ${faceName} ${colors[faceName] || ''}`;
                             cubieEl.appendChild(faceEl);
                         });
-
                         cubieEl.style.transform = `translate3d(${x*60}px, ${y*60}px, ${z*60}px)`;
                         cubeContainer.appendChild(cubieEl);
-                        
                         cubies.push({ element: cubieEl, x: x, y: y, z: z, orient: "" });
                     }
                 }
             }
         }
 
-        // --- ANIMACJA ---
         function animateMove(moveCode, callback) {
             if (isAnimating) return;
             isAnimating = true;
-
             let faceFilter, axis, angle;
             let isDouble = moveCode.includes('2');
             let baseMove = moveCode.replace('2', '');
 
             switch(baseMove) {
-                case 'U':  faceFilter = c => c.y === -1; axis = 'y'; angle = -90; break; 
-                case "U'": faceFilter = c => c.y === -1; axis = 'y'; angle = 90; break;  
-                case 'D':  faceFilter = c => c.y === 1; axis = 'y'; angle = 90; break;   
-                case "D'": faceFilter = c => c.y === 1; axis = 'y'; angle = -90; break;  
-                case 'R':  faceFilter = c => c.x === 1; axis = 'x'; angle = -90; break;  
-                case "R'": faceFilter = c => c.x === 1; axis = 'x'; angle = 90; break;   
-                case 'L':  faceFilter = c => c.x === -1; axis = 'x'; angle = 90; break;  
-                case "L'": faceFilter = c => c.x === -1; axis = 'x'; angle = -90; break; 
-                case 'F':  faceFilter = c => c.z === 1; axis = 'z'; angle = -90; break;  
-                case "F'": faceFilter = c => c.z === 1; axis = 'z'; angle = 90; break;   
-                case 'B':  faceFilter = c => c.z === -1; axis = 'z'; angle = 90; break;
+                case 'U': faceFilter = c => c.y === -1; axis = 'y'; angle = -90; break;
+                case "U'": faceFilter = c => c.y === -1; axis = 'y'; angle = 90; break;
+                case 'D': faceFilter = c => c.y === 1; axis = 'y'; angle = 90; break;
+                case "D'": faceFilter = c => c.y === 1; axis = 'y'; angle = -90; break;
+                case 'R': faceFilter = c => c.x === 1; axis = 'x'; angle = -90; break;
+                case "R'": faceFilter = c => c.x === 1; axis = 'x'; angle = 90; break;
+                case 'L': faceFilter = c => c.x === -1; axis = 'x'; angle = 90; break;
+                case "L'": faceFilter = c => c.x === -1; axis = 'x'; angle = -90; break;
+                case 'F': faceFilter = c => c.z === 1; axis = 'z'; angle = -90; break;
+                case "F'": faceFilter = c => c.z === 1; axis = 'z'; angle = 90; break;
+                case 'B': faceFilter = c => c.z === -1; axis = 'z'; angle = 90; break;
                 case "B'": faceFilter = c => c.z === -1; axis = 'z'; angle = -90; break;
             }
 
             if (isDouble) {
-                animateMove(baseMove, () => {
-                    animateMove(baseMove, callback);
-                });
+                animateMove(baseMove, () => { animateMove(baseMove, callback); });
                 return;
             }
 
             const layerCubies = cubies.filter(faceFilter);
             const rot = `rotate${axis.toUpperCase()}(${angle}deg)`;
-
             layerCubies.forEach(c => {
                 c.element.style.transform = `${rot} translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
             });
@@ -247,20 +134,17 @@
                 layerCubies.forEach(c => {
                     let newX = c.x, newY = c.y, newZ = c.z;
                     if (axis === 'y') {
-                        if (angle === -90) { newX = c.z; newZ = -c.x; } 
-                        else { newX = -c.z; newZ = c.x; }
+                        if (angle === -90) { newX = c.z; newZ = -c.x; } else { newX = -c.z; newZ = c.x; }
                     } else if (axis === 'x') {
-                        if (angle === -90) { newY = c.z; newZ = -c.y; } 
-                        else { newY = -c.z; newZ = c.y; }
+                        if (angle === -90) { newY = c.z; newZ = -c.y; } else { newY = -c.z; newZ = c.y; }
                     } else if (axis === 'z') {
-                        if (angle === -90) { newX = c.y; newY = -c.x; } 
-                        else { newX = -c.y; newY = c.x; }
+                        if (angle === -90) { newX = c.y; newY = -c.x; } else { newX = -c.y; newY = c.x; }
                     }
                     c.x = newX; c.y = newY; c.z = newZ;
                     c.orient = `${rot} ${c.orient}`;
                     c.element.style.transition = 'none';
                     c.element.style.transform = `translate3d(${c.x*60}px, ${c.y*60}px, ${c.z*60}px) ${c.orient}`;
-                    c.element.offsetHeight; 
+                    c.element.offsetHeight;
                     c.element.style.transition = 'transform 0.3s ease-in-out';
                 });
                 isAnimating = false;
@@ -268,70 +152,70 @@
             }, 300);
         }
 
-        // --- PRAWDZIWY SOLVER (Z POPRAWIONYM MAPOWANIEM) ---
+        // --- KLUCZOWA POPRAWKA: WŁAŚCIWE MAPOWANIE ŚRODKÓW ---
         function solveCube() {
-            // Mapowanie Twoich kolorów na standardowe oczekiwane przez cubejs
-            // Standard: U=yellow, R=red, F=blue, D=white, L=orange, B=green
-            // Twoje: w, g, o, y, b, r
+            if (typeof Cube === 'undefined') {
+                console.error("Biblioteka Cube nie jest załadowana!");
+                alert("Błąd: Biblioteka Cube nie jest załadowana. Sprawdź połączenie internetowe.");
+                return [];
+            }
+
+            // Mapowanie kolorów ze zdjęć na standardowe oznaczenia cubejs
             const mapColor = (c) => {
-                if (c === 'w') return 'D'; // Twój biały to standardowy dół (D)
-                if (c === 'y') return 'U'; // Twój żółty to standardowa góra (U)
-                if (c === 'g') return 'R'; // Twój zielony to standardowa prawa (R)
-                if (c === 'b') return 'L'; // Twój niebieski to standardowa lewa (L)
-                if (c === 'o') return 'F'; // Twój pomarańczowy to standardowy przód (F)
-                if (c === 'r') return 'B'; // Twój czerwony to standardowy tył (B)
+                if (c === 'w') return 'D';  // biały = standardowy Dół
+                if (c === 'y') return 'U';  // żółty = standardowa Góra
+                if (c === 'o') return 'L';  // pomarańczowy = standardowa Lewa
+                if (c === 'r') return 'R';  // czerwony = standardowa Prawa
+                if (c === 'g') return 'F';  // zielony = standardowy Przód
+                if (c === 'b') return 'B';  // niebieski = standardowy Tył
                 return 'U';
             };
 
-            // Budowanie stringa z 54 naklejek dla biblioteki
-            // Kolejność oczekiwana przez cubejs: U, R, F, D, L, B
-            // Ponieważ my zmapowaliśmy Twoje kolory na standardowe, musimy pobrać odpowiednie ściany.
-            // Twój Biały (U w wizualu) mapuje się na standardowy D. Więc bierzemy Twoją górę i dajemy jako D.
-            let facelets = "";
+            // Budujemy string w kolejności U R F D L B (wymagane przez cubejs)
+            // U = user's bottom (żółty, bo ma być na górze w standardzie)
+            // R = user's back (czerwony)
+            // F = user's right (zielony)  <-- TU BYŁ BŁĄD (wcześniej left)
+            // D = user's top (biały)
+            // L = user's front (pomarańczowy)
+            // B = user's left (niebieski)  <-- TU BYŁ BŁĄD (wcześniej right)
             
-            // 1. Standardowy U (Żółty) - to Twój Dół (bottom)
-            initialFaces.bottom.forEach(c => facelets += mapColor(c)); 
-            
-            // 2. Standardowy R (Czerwony) - to Twój Tył (back)
-            initialFaces.back.forEach(c => facelets += mapColor(c));
-            
-            // 3. Standardowy F (Niebieski) - to Twoja Lewa (left)
-            initialFaces.left.forEach(c => facelets += mapColor(c));
-            
-            // 4. Standardowy D (Biały) - to Twoja Góra (top)
-            initialFaces.top.forEach(c => facelets += mapColor(c));
-            
-            // 5. Standardowy L (Pomarańczowy) - to Twój Przód (front)
-            initialFaces.front.forEach(c => facelets += mapColor(c));
-            
-            // 6. Standardowy B (Zielony) - to Twoja Prawa (right)
-            initialFaces.right.forEach(c => facelets += mapColor(c));
+            let facelets = 
+                initialFaces.bottom.map(mapColor).join('') +
+                initialFaces.back.map(mapColor).join('') +
+                initialFaces.right.map(mapColor).join('') +
+                initialFaces.top.map(mapColor).join('') +
+                initialFaces.front.map(mapColor).join('') +
+                initialFaces.left.map(mapColor).join('');
+
+            console.log("=== DIAGNOSTYKA ===");
+            console.log("Facelets string:", facelets);
+            console.log("Długość (powinno być 54):", facelets.length);
+            console.log("Środki (powinny być U,R,F,D,L,B):", 
+                facelets[4], facelets[13], facelets[22], facelets[31], facelets[40], facelets[49]);
 
             try {
                 Cube.initSolver();
                 let cube = Cube.fromString(facelets);
-                
-                // Generowanie rozwiązania
                 let solution = cube.solve();
+                console.log("Rozwiązanie:", solution);
                 
-                if (!solution) {
-                    alert("Błąd: Ta kostka jest niesolwowalna (np. źle przeklejone naklejki)!");
+                if (!solution || solution.trim() === '') {
+                    alert("Solver nie znalazł rozwiązania. Kostka może być niesolwowalna (np. źle przeklejone naklejki).");
                     return [];
                 }
-                return solution.split(" ");
+                return solution.trim().split(/\s+/);
             } catch (e) {
-                console.error(e);
-                alert("Wystąpił błąd podczas obliczeń. Sprawdź konsolę.");
+                console.error("PEŁNY BŁĄD:", e);
+                console.error("Stack:", e.stack);
+                alert("Błąd w konsoli! Sprawdź F12.\n\nKomunikat: " + e.message + "\n\nPrawdopodobna przyczyna: nieprawidłowy stan kostki (jeden ze środków jest w złym miejscu).");
                 return [];
             }
         }
 
-        // --- INTERFEJS ---
         function generateFullPlan() {
             initCube(initialFaces);
-            
             const btn = document.querySelector('#start-controls button');
-            btn.innerText = "Analizowanie (proszę czekać)...";
+            btn.innerText = "Analizowanie...";
             btn.disabled = true;
 
             setTimeout(() => {
@@ -357,8 +241,6 @@
             
             if (currentMoveIdx < solutionMoves.length) {
                 let move = solutionMoves[currentMoveIdx];
-                let desc = "";
-                
                 let base = move.replace("'", "").replace("2", "");
                 let isPrime = move.includes("'");
                 let isDouble = move.includes("2");
@@ -366,26 +248,22 @@
                 let dir = isPrime ? "w LEWO ↺" : "w PRAWO ↻";
                 let face = "";
                 
-                // Tłumaczenie ruchów standardowych na Twoją kostkę
-                // U = Twój dół (bottom), D = Twoja góra (top), R = Twój tył (back), L = Twój przód (front), F = Twoja lewa (left), B = Twoja prawa (right)
-                if(base === 'U') face = "DOLNĄ";
-                if(base === 'D') face = "GÓRNĄ";
-                if(base === 'R') face = "TYLNĄ";
-                if(base === 'L') face = "PRZEDNIĄ";
-                if(base === 'F') face = "LEWĄ";
-                if(base === 'B') face = "PRAWĄ";
+                if(base === 'U') face = "GÓRNĄ";
+                if(base === 'D') face = "DOLNĄ";
+                if(base === 'R') face = "PRAWĄ";
+                if(base === 'L') face = "LEWĄ";
+                if(base === 'F') face = "PRZEDNIĄ";
+                if(base === 'B') face = "TYLNĄ";
 
-                if (base === 'R' || base === 'L' || base === 'B' || base === 'F') {
-                     dir = isPrime ? "w DÓŁ ↧" : "do GÓRY ↥";
-                }
+                if (base === 'R' || base === 'L') dir = isPrime ? "w DÓŁ ↧" : "do GÓRY ↥";
 
-                desc = `Obróć ${face} ścianę ${dir}`;
+                let desc = `Obróć ${face} ścianę ${dir}`;
                 if (isDouble) desc = `Obróć ${face} ścianę DWA RAZY ${dir}`;
 
                 info.innerHTML = `
                     <b>Ruch ${currentMoveIdx + 1} z ${solutionMoves.length}</b><br>
                     <span class="move-highlight">${desc}</span>
-                    <br><br><small>Wykonaj ten ruch na fizycznej kostce, a następnie kliknij przycisk poniżej.</small>
+                    <br><br><small>Wykonaj ten ruch na fizycznej kostce i kliknij dalej.</small>
                 `;
                 btnExec.innerText = `▶ WYKONAJ RUCH ${currentMoveIdx + 1}`;
             } else {
@@ -397,9 +275,7 @@
 
         function executeNextMove() {
             if (isAnimating || currentMoveIdx >= solutionMoves.length) return;
-            
             document.getElementById('btn-execute').disabled = true;
-            
             animateMove(solutionMoves[currentMoveIdx], () => {
                 currentMoveIdx++;
                 updateDescription();
@@ -410,7 +286,8 @@
         function resetAll() {
             document.getElementById('start-controls').style.display = 'flex';
             document.getElementById('execute-controls').style.display = 'none';
-            document.getElementById('step-description').innerHTML = "Kliknij \"Analizuj i Generuj Plan\", aby komputer rozwiązał Twoją kostkę.";
+            document.getElementById('step-description').innerHTML = "Kliknij \"Analizuj\", aby komputer rozwiązał Twoją kostkę.";
+            document.getElementById('btn-execute').style.display = 'none';
             initCube(initialFaces);
         }
 
